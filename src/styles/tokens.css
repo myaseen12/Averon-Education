@@ -1,0 +1,100 @@
+/*
+  BZ EDUCATION DESIGN SYSTEM TOKENS
+  =================================
+  Strict Brand Rules:
+  - Background: #F8F7F3 (Ivory)
+  - Primary Navy: #172B45
+  - Muted Gold: #B89A62
+  - Charcoal: #252A30
+  - White: #FFFFFF
+  - Manrope headings & DM Sans body
+*/
+
+@theme {
+  --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ivory: #F8F7F3;
+  --color-navy: #172B45;
+  --color-navy-dark: #0F1D30;
+  --color-navy-light: #223D61;
+  --color-gold: #B89A62;
+  --color-gold-light: #CBB27E;
+  --color-gold-muted: rgba(184, 154, 98, 0.15);
+  --color-charcoal: #252A30;
+  --color-charcoal-light: #4A515A;
+  --color-muted: #5C6166;
+  --color-white: #FFFFFF;
+  --color-line: #E2DFD7;
+  --color-line-dark: rgba(248, 247, 243, 0.14);
+
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  --shadow-rest: 0 1px 3px rgba(23, 43, 69, 0.04);
+  --shadow-raise: 0 12px 28px -4px rgba(23, 43, 69, 0.07);
+  --shadow-lift: 0 20px 42px -8px rgba(23, 43, 69, 0.11);
+}
+
+:root {
+  /* Brand Color Palette */
+  --color-ivory: #F8F7F3;
+  --color-navy: #172B45;
+  --color-navy-dark: #0F1D30;
+  --color-navy-light: #223D61;
+  --color-gold: #B89A62;
+  --color-gold-light: #CBB27E;
+  --color-gold-muted: rgba(184, 154, 98, 0.15);
+  --color-charcoal: #252A30;
+  --color-charcoal-light: #4A515A;
+  --color-muted: #5C6166;
+  --color-white: #FFFFFF;
+  --color-line: #E2DFD7;
+  --color-line-dark: rgba(248, 247, 243, 0.14);
+
+  /* Typography Fonts */
+  --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Typography Scale */
+  --text-display: clamp(2.5rem, 5.5vw, 4.25rem);
+  --text-headline: clamp(1.85rem, 3.2vw, 2.65rem);
+  --text-title: clamp(1.2rem, 1.8vw, 1.45rem);
+  --text-subtitle: 1.15rem;
+  --text-body: 1.0625rem;
+  --text-small: 0.875rem;
+  --text-eyebrow: 0.75rem;
+
+  /* Spacing Scale */
+  --space-section: clamp(4.5rem, 8vw, 7rem);
+  --space-gutter: clamp(1.25rem, 3vw, 2.5rem);
+  --measure: 42rem;
+  --header-height: 4.75rem;
+
+  /* Layout Containers */
+  --container-max: 76rem;
+  --container-wide: 84rem;
+  --container-narrow: 48rem;
+
+  /* Elevation & Borders */
+  --radius-subtle: 2px;
+  --shadow-rest: 0 1px 3px rgba(23, 43, 69, 0.04);
+  --shadow-raise: 0 12px 28px -4px rgba(23, 43, 69, 0.07);
+  --shadow-lift: 0 20px 42px -8px rgba(23, 43, 69, 0.11);
+
+  /* Transitions */
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 350ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Breakpoint Variables */
+  --bp-sm: 40rem;
+  --bp-md: 48rem;
+  --bp-lg: 64rem;
+  --bp-xl: 80rem;
+  --bp-2xl: 96rem;
+}
