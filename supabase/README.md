@@ -92,33 +92,37 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 ## 4. Setup & Deployment Instructions
 
-### Step 1: Run the Database Migration
+### Step 1: Apply the Database Schema
 1. Open your Supabase Dashboard: [https://supabase.com/dashboard](https://supabase.com/dashboard)
 2. Navigate to **SQL Editor** -> **New Query**.
-3. Copy and paste the entire contents of:
-   `supabase/migrations/20261125000000_initial_schema.sql`
+3. Copy and paste the entire contents of `supabase/schema.sql`.
 4. Click **Run**.
-   * All 10 tables, triggers, indexes, RLS policies, storage bucket configurations, and seed records will be created.
+   * This creates the tables, triggers, indexes, RLS policies, private storage buckets, and seed records. Do not also run the historical migrations as a second fresh-project setup.
 
 ### Step 2: Create Your Initial Administrator Account
 Because public administrative registration is strictly disabled, create your first administrative user via the Supabase Dashboard:
 1. In Supabase Dashboard, navigate to **Authentication** -> **Users**.
 2. Click **Add User** -> **Create User**.
-3. Enter your official administrator email (e.g., `admin@bzeducation.org`) and a strong password.
+3. Enter your administrator email and a strong password. Do not enable public sign-up.
 4. Copy the generated **User UID** (UUID format).
 
 ### Step 3: Provision Administrative Privileges
-In the Supabase SQL Editor, execute the provisioning function using your User UID:
+In the Supabase SQL Editor, insert an active super-admin profile using the Auth user's UID and email:
 ```sql
-SELECT public.provision_initial_admin(
-  'PASTE_YOUR_COPIED_USER_UID_HERE'::uuid,
-  'admin@bzeducation.org',
-  'BZ Chief Administrator'
+INSERT INTO public.admin_profiles (id, email, full_name, role, is_active)
+VALUES (
+  'PASTE_AUTH_USER_UUID_HERE'::uuid,
+  'admin@example.com',
+  'Administrator Name',
+  'super_admin',
+  true
 );
 ```
-Verify the profile is created:
+Replace the example email and name with the Auth user's details. The profile `id` must match the Auth user's UID. Verify the profile is active:
 ```sql
-SELECT * FROM public.admin_profiles;
+SELECT id, email, role, is_active
+FROM public.admin_profiles
+WHERE id = 'PASTE_AUTH_USER_UUID_HERE'::uuid;
 ```
 
 ### Step 4: Configure Local Frontend `.env`

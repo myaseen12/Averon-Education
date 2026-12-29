@@ -145,6 +145,10 @@ The website is designed with **dual-engine architecture**:
 > [!CAUTION]
 > **Never** place a `service_role` secret key in a `VITE_` variable or browser code. The optional Vercel media signer uses `SUPABASE_SERVICE_ROLE_KEY` only in its server runtime. The browser uses only the publishable key; PostgreSQL Row Level Security protects data.
 
+### Vercel routes
+
+`vercel.json` rewrites client-side routes to `index.html` so direct links such as `/admin/dashboard` load correctly. The rewrite excludes `/api/`, allowing Vercel Functions in the root `api/` directory to serve API requests.
+
 ---
 
 ## 5. Secure First-Admin Account Setup
