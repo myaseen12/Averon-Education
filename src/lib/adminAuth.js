@@ -1,127 +1,187 @@
-import { isSupabaseConfigured, supabase } from './supabase'
-
-const DEMO_SESSION_KEY = 'bz_education_admin_session'
+import { isSupabaseConfigured, supabase } from './supabase.js'
 
 /**
- * Checks current administrative session.
+ * Verifies the active Supabase session AND confirms the user has an active
+ * row in public.admin_profiles. Never simulates authentication.
  */
 export async function getAdminSession() {
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data: { session }, error } = await supabase.auth.getSession()
-      if (error || !session) return null
-      return {
-        user: session.user,
-        mode: 'supabase',
-      }
-    } catch {
-      return null
-    }
+  if (!isSupabaseConfigured || !supabase) {
+    return null
   }
 
-  // Local demo session storage fallback
   try {
-    const raw = sessionStorage.getItem(DEMO_SESSION_KEY)
-    if (!raw) return null
-    return JSON.parse(raw)
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession()
+
+    if (error || !session?.user) {
+      return null
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from('admin_profiles')
+      .select('id, email, full_name, role, is_active, created_at')
+      .eq('id', session.user.id)
+      .maybeSingle()
+
+    if (profileError || !profile || !profile.is_active) {
+      await supabase.auth.signOut()
+      return null
+    }
+
+    return {
+      user: {
+        ...session.user,
+        email: profile.email || session.user.email,
+        name: profile.full_name || 'BZ Administrator',
+        role: profile.role || 'admin',
+        createdAt: profile.created_at || session.user.created_at,
+      },
+      session,
+      mode: 'supabase',
+    }
   } catch {
     return null
   }
 }
 
 /**
- * Signs in administrator.
+ * Signs in an administrator strictly via Supabase Auth and verifies admin_profiles.
+ * No fake login or hardcoded credentials.
  */
-export async function adminSignIn({ email, password, isDemoBypass = false }) {
-  if (isSupabaseConfigured) {
-    if (isDemoBypass) {
+export async function adminSignIn({ email, password }) {
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      success: false,
+      notConfigured: true,
+      error:
+        'Supabase authentication is not configured. Provide VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env to authenticate.',
+    }
+  }
+
+  const trimmedEmail = typeof email === 'string' ? email.trim() : ''
+  if (!trimmedEmail || !password) {
+    return {
+      success: false,
+      error: 'Email address and password are required.',
+    }
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: trimmedEmail,
+      password,
+    })
+
+    if (error) {
       return {
         success: false,
-        error: 'Demo authentication bypass is strictly disabled when live Supabase is configured.',
+        error: error.message || 'Invalid login credentials.',
       }
     }
 
-    if (!supabase) {
-      return { success: false, error: 'Supabase client is not initialized.' }
-    }
-
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      })
-      if (error) {
-        return { success: false, error: error.message }
-      }
-
-      // Verify active admin profile permissions
-      const { data: profile, error: profileError } = await supabase
-        .from('admin_profiles')
-        .select('role, is_active, full_name')
-        .eq('id', data.user.id)
-        .maybeSingle()
-
-      if (profileError || !profile || !profile.is_active) {
-        await supabase.auth.signOut()
-        return {
-          success: false,
-          error: 'Access denied: Your account does not possess authorized administrator privileges for BZ Education.',
-        }
-      }
-
+    if (!data?.user) {
       return {
-        success: true,
-        user: {
-          ...data.user,
-          role: profile.role,
-          name: profile.full_name || 'BZ Administrator',
-        },
-        mode: 'supabase',
+        success: false,
+        error: 'Authentication did not return an active user session.',
       }
-    } catch (err) {
-      return { success: false, error: err.message || 'Authentication error.' }
     }
-  }
 
-  // Local Development Demo Authentication:
-  // When Supabase is not yet configured with production keys,
-  // we allow verified local administrative sign-in with clear disclosure.
-  if (isDemoBypass || (email && password && password.length >= 6)) {
-    const session = {
-      user: {
-        id: 'usr_admin_001',
-        email: email.trim() || 'admin@bzeducation.org',
-        name: 'BZ Chief Administrator',
-        role: 'Administrator',
-      },
-      mode: 'demo',
-      createdAt: new Date().toISOString(),
+    const { data: profile, error: profileError } = await supabase
+      .from('admin_profiles')
+      .select('id, email, full_name, role, is_active, created_at')
+      .eq('id', data.user.id)
+      .maybeSingle()
+
+    if (profileError || !profile || !profile.is_active) {
+      await supabase.auth.signOut()
+      return {
+        success: false,
+        error:
+          'Access denied: Your account does not hold active administrator privileges for BZ Education.',
+      }
     }
-    sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(session))
+
     return {
       success: true,
-      user: session.user,
-      mode: 'demo',
+      user: {
+        ...data.user,
+        email: profile.email || data.user.email,
+        name: profile.full_name || 'BZ Administrator',
+        role: profile.role || 'admin',
+        createdAt: profile.created_at || data.user.created_at,
+      },
+      mode: 'supabase',
     }
-  }
-
-  return {
-    success: false,
-    error: 'Invalid credentials. Password must be at least 6 characters.',
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message || 'Authentication request failed.',
+    }
   }
 }
 
 /**
- * Signs out administrator.
+ * Signs out the currently authenticated administrator via Supabase Auth.
  */
 export async function adminSignOut() {
   if (isSupabaseConfigured && supabase) {
     try {
-      await supabase.auth.signOut()
-    } catch {
-      // ignore
+      const { error } = await supabase.auth.signOut()
+      if (error) {
+        return { success: false, error: error.message }
+      }
+    } catch (err) {
+      return { success: false, error: err.message || 'Failed to sign out cleanly.' }
     }
   }
-  sessionStorage.removeItem(DEMO_SESSION_KEY)
   return { success: true }
+}
+
+/**
+ * Updates the current authenticated administrator's password.
+ */
+export async function updateAdminPassword(newPassword) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase is not configured.' }
+  }
+  if (!newPassword || newPassword.length < 8) {
+    return { success: false, error: 'New password must be at least 8 characters long.' }
+  }
+
+  try {
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    if (error) return { success: false, error: error.message }
+    return { success: true }
+  } catch (err) {
+    return { success: false, error: err.message || 'Password update failed.' }
+  }
+}
+
+/**
+ * Updates the current authenticated administrator's display name in admin_profiles.
+ */
+export async function updateAdminProfileName(userId, fullName) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase is not configured.' }
+  }
+  const cleanName = fullName?.trim()
+  if (!cleanName) {
+    return { success: false, error: 'Full name cannot be empty.' }
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('admin_profiles')
+      .update({ full_name: cleanName })
+      .eq('id', userId)
+      .select()
+      .maybeSingle()
+
+    if (error) return { success: false, error: error.message }
+    return { success: true, profile: data }
+  } catch (err) {
+    return { success: false, error: err.message || 'Profile update failed.' }
+  }
 }

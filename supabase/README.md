@@ -4,7 +4,7 @@ This document specifies the database architecture, Row-Level Security (RLS) poli
 
 ---
 
-## 1. Database Schema Overview (10 Core Tables)
+## 1. Database Schema Overview (Core Tables)
 
 All tables use **UUID** primary keys (`gen_random_uuid()`), automated `updated_at` triggers, foreign key integrity, and performance indexes.
 
@@ -14,12 +14,13 @@ All tables use **UUID** primary keys (`gen_random_uuid()`), automated `updated_a
 | **2** | `service_requests` | General educational consultation intake | UUID | `reference_number` (UNIQUE), `email`, `status`, `assigned_to` |
 | **3** | `admission_requests` | Dedicated university/course admission inquiries | UUID | `reference_number` (UNIQUE), `email`, `status`, `created_at` |
 | **4** | `assignment_requests` | Academic tutoring, proofreading & feedback requests | UUID | `reference_number` (UNIQUE), `email`, `status`, `deadline` |
-| **5** | `exam_schedules` | Assessment windows, awarding bodies & deadlines | UUID | `schedule_code` (UNIQUE), `status`, `registration_deadline` |
-| **6** | `workshops` | Academic seminar catalog with capacity tracking | UUID | `slug` (UNIQUE), `is_published`, `status` |
-| **7** | `workshop_registrations` | Participant tickets & attendance rosters | UUID | `ticket_code` (UNIQUE), `workshop_id` (FK to `workshops`), `email` |
-| **8** | `announcements` | Official academic bulletins and notices | UUID | `slug` (UNIQUE), `is_published`, `publication_date` |
-| **9** | `contact_messages` | Inquiries submitted via `/contact` | UUID | `reference_number` (UNIQUE), `email`, `status` |
-| **10** | `site_settings` | Verified contact details, WhatsApp & Facebook config | TEXT (`default_config`) | Singleton row managing global parameters |
+| **5** | `examination_inquiries` | Dedicated examination coordination inquiries | UUID | `reference_number` (UNIQUE), `email`, `status`, `created_at` |
+| **6** | `exam_schedules` | Assessment windows, awarding bodies & deadlines | UUID | `schedule_code` (UNIQUE), `status`, `registration_deadline` |
+| **7** | `workshops` | Academic seminar catalog with capacity tracking | UUID | `slug` (UNIQUE), `is_published`, `status` |
+| **8** | `workshop_registrations` | Participant tickets & attendance rosters | UUID | `ticket_code` (UNIQUE), `workshop_id` (FK to `workshops`), `email` |
+| **9** | `announcements` | Official academic bulletins and notices | UUID | `slug` (UNIQUE), `is_published`, `publication_date` |
+| **10** | `contact_messages` | Inquiries submitted via `/contact` | UUID | `reference_number` (UNIQUE), `email`, `status` |
+| **11** | `site_settings` | Verified contact details, WhatsApp, Facebook, content & SEO | TEXT (`default_config`) | Singleton row managing global parameters |
 
 ---
 
@@ -33,6 +34,7 @@ Every single table has Row-Level Security **ENABLED**.
 | `service_requests` | **INSERT ONLY** (with reference number) | **FULL CRUD** (Read, Update, Delete) |
 | `admission_requests` | **INSERT ONLY** (with reference number) | **FULL CRUD** (Read, Update, Delete) |
 | `assignment_requests` | **INSERT ONLY** (with reference number) | **FULL CRUD** (Read, Update, Delete) |
+| `examination_inquiries` | **INSERT ONLY** (with reference number) | **FULL CRUD** (Read, Update, Delete) |
 | `contact_messages` | **INSERT ONLY** (with reference number) | **FULL CRUD** (Read, Update, Delete) |
 | `workshop_registrations` | **INSERT ONLY** (auto-increments seats) | **FULL CRUD** (Read, Update, Delete) |
 | `exam_schedules` | **SELECT ONLY** (`status IN ('Upcoming', 'Active')`) | **FULL CRUD** (Add, Update, Archive) |

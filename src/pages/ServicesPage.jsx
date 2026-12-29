@@ -1,172 +1,263 @@
-import { useEffect } from 'react'
 import {
-  ArrowRight,
-  CheckCircle2,
   AlertCircle,
-  GraduationCap,
+  ArrowRight,
   BookOpenCheck,
   CalendarCheck,
-  Users,
+  CheckCircle2,
+  GraduationCap,
   HeartHandshake,
+  ShieldCheck,
+  Users,
 } from 'lucide-react'
-import { Container, Button, MediaFrame } from '../components/ui'
+import { Button, Container, MediaFrame } from '../components/ui'
+import PageHero from '../components/ui/PageHero'
 import { WhatsAppIcon } from '../components/brand/SocialIcons'
 import { useSiteConfig } from '../context/useSiteConfig'
-import { verifiedServices } from '../lib/data'
+import { usePageMeta } from '../lib/usePageMeta'
+
+const servicesData = [
+  {
+    id: 'admission-assistance',
+    anchorId: 'admission-assistance',
+    routeTo: '/admission-assistance',
+    index: '01',
+    title: 'Admission Assistance',
+    tag: 'Admissions Advisory',
+    icon: GraduationCap,
+    summary:
+      'Objective guidance for prospective students on entry criteria, application workflows, and registration inquiries.',
+    description:
+      'Navigating selective entry requirements calls for structured preparation. Our admission assistance service guides applicants through course prerequisites, transcript checklists, application forms, and key submission deadlines.',
+    benefits: [
+      'Evaluation of course entry prerequisites and qualification criteria',
+      'Structured checklist review for academic transcripts and supporting documents',
+      'Step-by-step walk-through of official registration procedures',
+      'Timeline planning for submission milestones and follow-up correspondence',
+    ],
+    imageSrc:
+      'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80',
+    imageAlt: 'Students reviewing academic course information together',
+    complianceNote: null,
+    ctaLabel: 'Request Admission Support',
+  },
+  {
+    id: 'assignment-support',
+    anchorId: 'assignment-support',
+    routeTo: '/assignment-support',
+    index: '02',
+    title: 'Assignment Support',
+    tag: 'Tutoring & Feedback',
+    icon: BookOpenCheck,
+    summary:
+      'Individualized academic tutoring, concept clarification, structural feedback, and proofreading.',
+    description:
+      'Our assignment learning support empowers students to understand core principles, organize strong arguments, and refine academic prose while maintaining full personal authorship.',
+    benefits: [
+      'One-on-one concept explanation and subject guidance',
+      'Structural outline feedback for essays, reports, and projects',
+      'Proofreading for clarity, grammar, tone, and cohesive flow',
+      'Referencing and citation framework guidance across standard styles',
+    ],
+    imageSrc:
+      'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1200&q=80',
+    imageAlt: 'Open academic textbooks, notes, and research materials on study desk',
+    complianceNote:
+      'Academic Integrity Policy: BZ Education strictly upholds student authorship. Support covers concept tutoring, constructive feedback, and proofreading for clarity. We do not write or submit assignments on a student’s behalf.',
+    ctaLabel: 'Request Assignment Support',
+  },
+  {
+    id: 'examination-arrangements',
+    anchorId: 'examination-arrangements',
+    routeTo: '/examination-arrangements',
+    index: '03',
+    title: 'Examination Arrangements',
+    tag: 'Assessment Coordination',
+    icon: CalendarCheck,
+    summary:
+      'Examination schedule information, timetable coordination, and candidate inquiries.',
+    description:
+      'We help students organize assessment timetables, verify examination formalities, and plan structured revision milestones so candidates approach assessments calmly and prepared.',
+    benefits: [
+      'Examination timetable planning and schedule information',
+      'Briefings on assessment formalities, candidate ID, and rules',
+      'Guidance for candidates inquiring about special accommodations',
+      'Structured revision calendar planning prior to assessment dates',
+    ],
+    imageSrc:
+      'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1200&q=80',
+    imageAlt: 'Student preparing thoughtfully for an academic examination',
+    complianceNote:
+      'Important Notice: BZ Education acts solely as an independent logistics and advisory facilitator. BZ Education does not conduct official university examinations, grade papers, or award degrees.',
+    ctaLabel: 'Request Examination Coordination',
+  },
+  {
+    id: 'workshops-events',
+    anchorId: 'workshops-events',
+    routeTo: '/workshops',
+    index: '04',
+    title: 'Workshops and Events',
+    tag: 'Interactive Sessions',
+    icon: Users,
+    summary:
+      'Interactive academic seminars, research workshops, and admissions briefing sessions.',
+    description:
+      'BZ Education organizes focused seminars and practical workshops covering university applications, citation methodology, and study readiness in virtual and scheduled formats.',
+    benefits: [
+      'Interactive virtual sessions with live Q&A discussions',
+      'Research methodology and citation workshops for scholars',
+      'Admissions preparation briefings and essay planning clinics',
+      'Simple online seat registration with session material links',
+    ],
+    imageSrc:
+      'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80',
+    imageAlt: 'Educational workshop session with participants and presentation',
+    complianceNote: null,
+    ctaLabel: 'Browse Workshops',
+  },
+  {
+    id: 'student-support',
+    anchorId: 'student-support',
+    routeTo: '/contact?service=student-support',
+    index: '05',
+    title: 'Student Support',
+    tag: 'Continuous Assistance',
+    icon: HeartHandshake,
+    summary:
+      'Consistent study guidance and responsive student assistance across our educational services.',
+    description:
+      'For learners needing steady guidance throughout their studies, our student support desk provides ongoing check-ins, study pacing clarity, and cross-service coordination.',
+    benefits: [
+      'Direct communication via portal, email, and official WhatsApp',
+      'Study workload planning and academic routine coaching',
+      'Coordinated guidance across admissions, coursework, and exams',
+      'Dependable support for navigating institutional inquiries',
+    ],
+    imageSrc:
+      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80',
+    imageAlt: 'Students and academic advisor discussing educational progress',
+    complianceNote: null,
+    ctaLabel: 'Inquire About Student Support',
+  },
+]
 
 export default function ServicesPage() {
   const { config, whatsappChatUrl, isWhatsAppContactEnabled } = useSiteConfig()
 
-  useEffect(() => {
-    document.title = `Our Services | ${config.name}`
-  }, [config.name])
-
-  const serviceIconMap = {
-    'admission-assistance': GraduationCap,
-    'assignment-support': BookOpenCheck,
-    'examination-arrangements': CalendarCheck,
-    'workshops-events': Users,
-    'student-support': HeartHandshake,
-  }
+  usePageMeta(
+    `Our Services | ${config.name} — Educational Guidance`,
+    'Explore BZ Education’s five core student support services: Admission Assistance, Assignment Support, Examination Arrangements, Workshops & Events, and Student Support.'
+  )
 
   return (
     <div>
-      {/* 1. HERO SECTION */}
-      <section className="section-spacer pt-12 md:pt-20 border-b border-line bg-white" aria-labelledby="services-hero">
-        <Container width="wide">
-          <div className="max-w-3xl">
-            <div className="rise-in">
-              <span className="type-eyebrow">Academic Advisory Services</span>
-            </div>
-
-            <h1
-              id="services-hero"
-              className="rise-in type-display mt-6 font-heading font-bold text-navy"
+      {/* 1. NAVY HERO */}
+      <PageHero
+        eyebrow="Educational Support Programs"
+        title="Comprehensive services for every"
+        highlight="academic milestone."
+        description="Structured student support across higher education admissions, assignment tutoring and feedback, examination coordination, interactive workshops, and ongoing mentorship."
+      >
+        <div className="flex flex-wrap items-center gap-2 pt-3">
+          {servicesData.map((service) => (
+            <a
+              key={service.id}
+              href={`#${service.anchorId}`}
+              className="inline-flex min-h-[40px] items-center rounded-full border border-white/20 bg-white/8 px-4 py-1.5 text-xs font-semibold text-[#F3F5F4] hover:border-[#5FD0C0] hover:bg-[#0F766E] hover:text-white transition-colors"
             >
-              Educational Guidance and Student Support Programs.
-            </h1>
+              {service.title}
+            </a>
+          ))}
+        </div>
+      </PageHero>
 
-            <div className="rise-in mt-6 h-0.5 w-24 bg-gold" />
-
-            <p className="rise-in type-body mt-6 text-lg leading-relaxed text-charcoal">
-              Explore our five dedicated areas of educational guidance. From university admissions and assignment tutoring to assessment scheduling coordination, workshops, and continuous student care.
-            </p>
-
-            <div className="rise-in mt-8 flex flex-wrap items-center gap-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted">Jump to Service:</span>
-              {verifiedServices.map((service) => (
-                <a
-                  key={service.id}
-                  href={`#${service.id}`}
-                  className="rounded-sm border border-line bg-ivory px-3 py-1.5 text-xs font-medium text-navy transition-colors hover:border-gold hover:text-gold"
-                >
-                  {service.title}
-                </a>
-              ))}
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* 2. DETAILED SERVICES SECTIONS */}
+      {/* 2. SERVICES LIST */}
       <section className="section-spacer" aria-labelledby="all-services-heading">
         <Container width="wide">
-          <div className="space-y-20">
-            {verifiedServices.map((service, index) => {
-              const ServiceIcon = serviceIconMap[service.id] || GraduationCap
+          <div className="space-y-12">
+            {servicesData.map((service, index) => {
+              const ServiceIcon = service.icon
               const isEven = index % 2 === 1
 
               return (
                 <article
                   key={service.id}
-                  id={service.id}
-                  className="surface-card scroll-mt-28 p-6 md:p-12"
+                  id={service.anchorId}
+                  className="ui-panel scroll-mt-24 p-6 sm:p-10 lg:p-12"
                 >
                   <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-                    {/* Text Details Column */}
-                    <div className={`lg:col-span-7 ${isEven ? 'lg:order-2' : ''}`}>
-                      <div className="flex items-center gap-3">
-                        <span className="font-heading text-sm font-bold tracking-widest text-gold uppercase">
+                    {/* Text */}
+                    <div className={`lg:col-span-7 space-y-5 ${isEven ? 'lg:order-2' : ''}`}>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="rounded-full bg-[#0F766E] px-3.5 py-1 text-xs font-bold text-white dark:bg-[#5FD0C0] dark:text-[#1F2933]">
                           {service.index}
                         </span>
-                        <span className="service-card-tag">{service.tag}</span>
+                        <span className="rounded-full bg-[var(--surface-card-soft)] border border-[var(--border-subtle)] px-3.5 py-1 text-xs font-semibold text-[var(--text-muted-ui)]">
+                          {service.tag}
+                        </span>
                       </div>
 
-                      <div className="mt-3 flex items-center gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-navy text-gold">
-                          <ServiceIcon className="size-5" aria-hidden="true" />
+                      <div className="flex items-center gap-3.5">
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                          <ServiceIcon className="size-6" aria-hidden="true" />
                         </div>
-                        <h2 className="type-headline text-navy">{service.title}</h2>
+                        <h2 className="type-headline">{service.title}</h2>
                       </div>
 
-                      <p className="type-body mt-4 font-medium text-navy leading-relaxed">
+                      <p className="text-base font-semibold text-[var(--text-heading)] leading-relaxed">
                         {service.summary}
                       </p>
 
-                      <p className="type-body mt-3 text-sm text-charcoal leading-relaxed">
-                        {service.fullDescription}
+                      <p className="type-body text-[var(--text-body)]">
+                        {service.description}
                       </p>
 
-                      {/* What's Included */}
-                      <div className="mt-6 border-t border-line pt-6">
-                        <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-navy">
-                          What's Included:
+                      <div className="border-t border-[var(--border-subtle)] pt-5">
+                        <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-2">
+                          <ShieldCheck className="size-4 text-[var(--color-blue)] dark:text-[var(--color-yellow)]" aria-hidden="true" />
+                          <span>Included Guidance</span>
                         </h3>
-                        <ul className="mt-4 space-y-2.5">
-                          {service.included.map((item, idx) => (
-                            <li key={idx} className="flex items-start gap-2.5 text-sm text-charcoal">
-                              <CheckCircle2 className="size-4 shrink-0 text-gold mt-0.5" aria-hidden="true" />
-                              <span>{item}</span>
+                        <ul className="mt-3.5 space-y-2.5">
+                          {service.benefits.map((benefit) => (
+                            <li key={benefit} className="flex items-start gap-2.5 text-sm text-[var(--text-body)]">
+                              <CheckCircle2 className="size-4 shrink-0 text-[var(--color-blue)] dark:text-[var(--color-yellow)] mt-0.5" aria-hidden="true" />
+                              <span>{benefit}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
 
-                      {/* Compliance Notice (for Examination Arrangements) */}
                       {service.complianceNote && (
-                        <div className="mt-6 flex items-start gap-3 border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950">
-                          <AlertCircle className="size-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
-                          <p className="leading-relaxed font-medium">
-                            {service.complianceNote}
-                          </p>
+                        <div className="flex items-start gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-xs text-[var(--text-heading)]">
+                          <AlertCircle className="size-4 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
+                          <p className="leading-relaxed font-medium">{service.complianceNote}</p>
                         </div>
                       )}
 
-                      {/* Action Trigger */}
-                      <div className="mt-8 flex flex-wrap items-center gap-4">
-                        <Button
-                          to={
-                            ['admission-assistance', 'assignment-support', 'examination-arrangements'].includes(service.id)
-                              ? `/services/${service.id}`
-                              : service.id === 'workshops-events'
-                              ? '/workshops'
-                              : `/contact?service=${service.id}`
-                          }
-                          variant="primary"
-                          iconRight={ArrowRight}
-                        >
-                          {['admission-assistance', 'assignment-support', 'examination-arrangements'].includes(service.id)
-                            ? `Request ${service.title}`
-                            : `Inquire About ${service.title}`}
+                      <div className="button-row pt-2">
+                        <Button to={service.routeTo} variant="primary" iconRight={ArrowRight}>
+                          {service.ctaLabel}
                         </Button>
-                        <a
-                          href={`#${service.id}`}
-                          className="text-xs font-medium text-muted hover:text-navy"
-                        >
-                          Permanent Anchor Link
-                        </a>
+                        <Button to={`/contact?service=${service.id}`} variant="secondary">
+                          Inquire Directly
+                        </Button>
                       </div>
                     </div>
 
-                    {/* Image Column */}
+                    {/* Visual Frame */}
                     <div className={`lg:col-span-5 ${isEven ? 'lg:order-1' : ''}`}>
-                      <div className="overflow-hidden border border-line bg-white p-2 shadow-rest">
-                        <MediaFrame
-                          src={service.imageSrc}
-                          alt={service.imageAlt}
-                          aspectRatio="landscape"
-                          fallbackText={service.title}
-                        />
+                      <div className="ui-card-soft overflow-hidden p-3">
+                        <div className="overflow-hidden rounded-[20px]">
+                          <MediaFrame
+                            src={service.imageSrc}
+                            alt={service.imageAlt}
+                            aspectRatio="landscape"
+                            fallbackText={service.title}
+                          />
+                        </div>
+                        <div className="mt-3 flex items-center justify-between px-2 text-xs text-[var(--text-muted-ui)]">
+                          <span className="font-semibold text-[var(--text-heading)]">{service.title}</span>
+                          <span>{config.name}</span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -177,36 +268,34 @@ export default function ServicesPage() {
         </Container>
       </section>
 
-      {/* 3. CALL TO ACTION BANNER */}
-      <section className="section-spacer border-t border-line bg-navy text-ivory" aria-labelledby="services-cta-heading">
-        <Container width="narrow">
-          <div className="text-center">
-            <span className="type-eyebrow text-gold">Get in Touch</span>
-            <h2 id="services-cta-heading" className="type-headline mt-4 text-ivory">
-              Need Assistance with One or More Services?
+      {/* 3. CLOSING CTA */}
+      <section className="section-spacer pt-0">
+        <Container width="wide">
+          <div className="hero-navy rounded-[32px] p-8 sm:p-14 text-center space-y-6">
+            <span className="inline-flex rounded-full bg-[#FFC83D]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[#FFC83D]">
+              Advisory Desk
+            </span>
+            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-white">
+              Not sure which service matches your needs?
             </h2>
-            <div className="mx-auto my-6 h-0.5 w-20 bg-gold" />
-            <p className="type-body mx-auto text-ivory/85 text-lg leading-relaxed">
-              Contact the {config.name} advisory desk today to discuss your academic requirements and request a personalized consultation.
+            <p className="mx-auto max-w-xl text-base text-[#F3F5F4]">
+              Speak with our team and we will help recommend the right support path for your stage of study.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <Button to="/contact" variant="accent" size="lg" iconRight={ArrowRight}>
-                Contact Us Now
+                Contact Advisory Desk
               </Button>
               {isWhatsAppContactEnabled && whatsappChatUrl && (
                 <a
                   href={whatsappChatUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-sm border border-[#25D366] bg-[#25D366]/20 px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#25D366] transition-colors"
+                  className="btn btn-lg bg-[#0F766E] text-white border-[#0F766E] hover:bg-[#0B5F59] font-bold"
                 >
-                  <WhatsAppIcon className="size-4 text-[#25D366] group-hover:text-white" />
-                  <span>WhatsApp Advisory</span>
+                  <WhatsAppIcon className="size-4" />
+                  <span>WhatsApp Chat</span>
                 </a>
               )}
-              <Button to="/about" variant="outline-white" size="lg">
-                About BZ Education
-              </Button>
             </div>
           </div>
         </Container>

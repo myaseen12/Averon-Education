@@ -276,7 +276,71 @@ CREATE POLICY "Only admins can delete assignment requests"
   USING (public.is_admin());
 
 -- ==============================================================================
--- 6. TABLE: exam_schedules (External qualification dates & windows)
+-- 6. TABLE: examination_inquiries (Dedicated examination coordination requests)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.examination_inquiries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reference_number TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  exam_details TEXT NOT NULL,
+  preferred_date TEXT,
+  coordination_type TEXT DEFAULT 'Standard Candidate Coordination',
+  special_accommodations TEXT,
+  message TEXT,
+  document_path TEXT,
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN (
+    'Pending',
+    'Under Review',
+    'Approved',
+    'Completed',
+    'Rejected'
+  )),
+  admin_notes TEXT,
+  assigned_to UUID REFERENCES public.admin_profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_exam_inquiries_ref ON public.examination_inquiries(reference_number);
+CREATE INDEX IF NOT EXISTS idx_exam_inquiries_email ON public.examination_inquiries(email);
+CREATE INDEX IF NOT EXISTS idx_exam_inquiries_status ON public.examination_inquiries(status);
+CREATE INDEX IF NOT EXISTS idx_exam_inquiries_created ON public.examination_inquiries(created_at DESC);
+
+CREATE TRIGGER trigger_examination_inquiries_updated_at
+  BEFORE UPDATE ON public.examination_inquiries
+  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+ALTER TABLE public.examination_inquiries ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public visitors can submit examination inquiries"
+  ON public.examination_inquiries
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (true);
+
+CREATE POLICY "Only admins can view examination inquiries"
+  ON public.examination_inquiries
+  FOR SELECT
+  TO authenticated
+  USING (public.is_admin());
+
+CREATE POLICY "Only admins can update examination inquiries"
+  ON public.examination_inquiries
+  FOR UPDATE
+  TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+CREATE POLICY "Only admins can delete examination inquiries"
+  ON public.examination_inquiries
+  FOR DELETE
+  TO authenticated
+  USING (public.is_admin());
+
+-- ==============================================================================
+-- 7. TABLE: exam_schedules (External qualification dates & windows)
 -- ==============================================================================
 CREATE TABLE IF NOT EXISTS public.exam_schedules (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -517,7 +581,7 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
   id TEXT PRIMARY KEY DEFAULT 'default_config',
   site_name TEXT NOT NULL DEFAULT 'BZ Education',
   tagline TEXT NOT NULL DEFAULT 'Your Pathway to Achievement.',
-  office_hours TEXT DEFAULT 'Monday – Friday, Standard Business Hours',
+  office_hours TEXT DEFAULT '',
   address TEXT DEFAULT '',
   email TEXT DEFAULT '',
   phone TEXT DEFAULT '03459364951',
@@ -530,6 +594,23 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
   enable_whatsapp_community BOOLEAN DEFAULT true,
   enable_facebook BOOLEAN DEFAULT true,
   allow_public_inquiries BOOLEAN DEFAULT true,
+  hero_heading TEXT DEFAULT 'Your Pathway to Educational Achievement',
+  hero_subheading TEXT DEFAULT 'Comprehensive admission consulting, rigorous coursework tutoring, and structured examination coordination.',
+  hero_primary_cta TEXT DEFAULT 'Explore Services',
+  hero_secondary_cta TEXT DEFAULT 'Contact Advisory Desk',
+  about_mission TEXT DEFAULT 'Empowering ambitious students through tailored academic advisory, ethical tutoring, and structured guidance.',
+  banner_enabled BOOLEAN DEFAULT false,
+  banner_text TEXT DEFAULT 'Admissions for 2026/2027 intake are now open. Consult with an academic adviser today.',
+  banner_link TEXT DEFAULT '/contact',
+  meta_title_template TEXT DEFAULT '%title% | BZ Education — Your Pathway to Achievement',
+  default_meta_description TEXT DEFAULT 'BZ Education provides premium academic consulting, university admission guidance, assignment tutoring support, and professional examination coordination.',
+  meta_keywords TEXT DEFAULT 'BZ Education, admission support, university guidance, coursework tutoring, proofreading, examination coordination, academic advisory',
+  canonical_base_url TEXT DEFAULT 'https://bzeducation.org',
+  og_title TEXT DEFAULT 'BZ Education — Your Pathway to Achievement',
+  og_description TEXT DEFAULT 'Empowering ambitious students through tailored academic advisory, ethical tutoring, and structured examination coordination.',
+  og_image TEXT DEFAULT 'https://bzeducation.org/og-banner.jpg',
+  allow_indexation BOOLEAN DEFAULT true,
+  google_search_console_tag TEXT DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -632,7 +713,7 @@ INSERT INTO public.site_settings (
   'default_config',
   'BZ Education',
   'Your Pathway to Achievement.',
-  'Monday – Friday, Standard Business Hours',
+  '',
   '',
   '',
   '03459364951',

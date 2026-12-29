@@ -1,48 +1,61 @@
 import { useEffect, useState } from 'react'
 import {
-  Calendar,
-  Clock,
-  MapPin,
+  AlertCircle,
+  Archive,
   ArrowRight,
   BookOpen,
+  Calendar,
   CheckCircle2,
-  AlertCircle,
+  Clock,
+  Lock,
+  MapPin,
   Send,
   Users,
-  Info,
 } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import {
-  Container,
+  Badge,
   Button,
-  SectionHeading,
+  Container,
   FormPanel,
   Input,
+  SectionHeading,
   Select,
 } from '../components/ui'
-import { site } from '../lib/site'
-import { publishedWorkshops, verifiedPastWorkshops } from '../lib/data'
-import { isSupabaseConfigured } from '../lib/supabase'
-import { fetchPublishedWorkshops } from '../lib/supabaseService'
+import PageHero from '../components/ui/PageHero'
+import { useSiteConfig } from '../context/useSiteConfig'
+import { publishedWorkshops } from '../lib/data'
 import {
   isValidEmail,
   isValidPhone,
   registerForWorkshop,
 } from '../lib/inquiryService'
+import { isSupabaseConfigured } from '../lib/supabase'
+import { fetchPublishedWorkshops } from '../lib/supabaseService'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export default function WorkshopsPage() {
   const location = useLocation()
-  const [selectedCategory, setSelectedCategory] = useState('All')
-  const [workshops, setWorkshops] = useState(publishedWorkshops.filter((w) => w.isPublished))
-  const [, setIsLoadingWorkshops] = useState(false)
-  const [isRemoteData, setIsRemoteData] = useState(false)
+  const { config } = useSiteConfig()
 
-  // Registration Form State
+  usePageMeta(
+    `Workshops & Events | ${config.name}`,
+    'Browse upcoming academic workshops, study skills seminars, and admissions briefing sessions at BZ Education and register online.'
+  )
+
+  const [activeTab, setActiveTab] = useState('upcoming')
+  const [selectedCategory, setSelectedCategory] = useState('All')
+  const [workshops, setWorkshops] = useState(
+    publishedWorkshops.filter((w) => w.isPublished)
+  )
+  const [isLoadingWorkshops, setIsLoadingWorkshops] = useState(false)
+
   const [regData, setRegData] = useState({
     fullName: '',
     email: '',
     phone: '',
     workshopId: publishedWorkshops[0]?.id || '',
+    honeypot: '',
   })
   const [regErrors, setRegErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -50,20 +63,16 @@ export default function WorkshopsPage() {
   const [allowStagingTest, setAllowStagingTest] = useState(false)
 
   useEffect(() => {
-    document.title = `Workshops & Events | ${site.name}`
-  }, [])
-
-  // Fetch published workshops from Supabase or fallback
-  useEffect(() => {
     let isMounted = true
     async function loadWorkshops() {
       setIsLoadingWorkshops(true)
       const res = await fetchPublishedWorkshops()
       if (isMounted && res.data) {
         setWorkshops(res.data)
-        setIsRemoteData(res.isRemote)
         if (res.data.length > 0) {
-          setRegData((prev) => (prev.workshopId ? prev : { ...prev, workshopId: res.data[0].id }))
+          setRegData((prev) =>
+            prev.workshopId ? prev : { ...prev, workshopId: res.data[0].id }
+          )
         }
       }
       if (isMounted) setIsLoadingWorkshops(false)
@@ -74,7 +83,6 @@ export default function WorkshopsPage() {
     }
   }, [])
 
-  // Auto-scroll to register if navigated with #register
   useEffect(() => {
     if (location.hash === '#register') {
       const el = document.getElementById('register')
@@ -84,12 +92,16 @@ export default function WorkshopsPage() {
     }
   }, [location.hash])
 
-  // Filter published upcoming workshops
   const categories = ['All', 'Admissions', 'Academic Skills']
-  const upcomingWorkshops = workshops.filter((w) => {
-    if (!w.isPublished) return false
-    if (selectedCategory === 'All') return true
-    return w.category === selectedCategory
+  const publishedOnly = workshops.filter((w) => w.isPublished === true)
+
+  const visibleWorkshops = publishedOnly.filter((w) => {
+    const isArchived =
+      w.status === 'Archived' || w.status === 'Completed' || w.isArchived === true
+    if (activeTab === 'upcoming' && isArchived) return false
+    if (activeTab === 'archived' && !isArchived) return false
+    if (selectedCategory !== 'All' && w.category !== selectedCategory) return false
+    return true
   })
 
   const handleInputChange = (e) => {
@@ -110,6 +122,7 @@ export default function WorkshopsPage() {
 
   const validateRegForm = () => {
     const newErrors = {}
+    if (regData.honeypot) return false
     if (!regData.fullName.trim()) newErrors.fullName = 'Full name is required.'
     if (!regData.email.trim()) {
       newErrors.email = 'Email address is required.'
@@ -133,8 +146,9 @@ export default function WorkshopsPage() {
     if (!validateRegForm()) return
 
     setIsSubmitting(true)
-    const selectedWorkshop = workshops.find((w) => w.id === regData.workshopId)
+    setRegResult(null)
 
+    const selectedWorkshop = workshops.find((w) => w.id === regData.workshopId)
     const result = await registerForWorkshop({
       workshopId: selectedWorkshop?.dbId || regData.workshopId,
       fullName: regData.fullName,
@@ -149,284 +163,328 @@ export default function WorkshopsPage() {
 
   return (
     <div>
-      {/* 1. HERO SECTION */}
-      <section className="section-spacer pt-12 md:pt-20 border-b border-line bg-white" aria-labelledby="workshops-hero">
+      {/* 1. NAVY HERO */}
+      <PageHero
+        eyebrow="Interactive Academic Sessions"
+        title="Workshops, seminars &amp;"
+        highlight="briefing forums."
+        description="Explore scheduled educational sessions, study skills seminars, and admissions clinics designed to deliver practical academic clarity."
+        actions={
+          <>
+            <a href="#workshops-list" className="btn btn-lg btn-accent">
+              Browse Workshops
+            </a>
+            <a href="#register" className="btn btn-lg btn-outline-white">
+              Fast Registration
+            </a>
+          </>
+        }
+      />
+
+      {/* 2. WORKSHOPS LISTING */}
+      <section
+        id="workshops-list"
+        className="section-spacer scroll-mt-20"
+        aria-labelledby="upcoming-heading"
+      >
         <Container width="wide">
-          <div className="max-w-3xl">
-            <div className="rise-in">
-              <span className="type-eyebrow">Interactive Academic Sessions</span>
-            </div>
-
-            <h1
-              id="workshops-hero"
-              className="rise-in type-display mt-6 font-heading font-bold text-navy"
-            >
-              Workshops, Events and Academic Seminars.
-            </h1>
-
-            <div className="rise-in mt-6 h-0.5 w-24 bg-gold" />
-
-            <p className="rise-in type-body mt-6 text-lg leading-relaxed text-charcoal">
-              Explore scheduled educational briefings, study skills seminars, and admissions preparation workshops. Every session is designed to deliver practical, actionable scholarly guidance.
-            </p>
-
-            <div className="rise-in mt-8 flex flex-wrap items-center gap-4">
-              <a
-                href="#upcoming"
-                className="btn btn-primary"
-              >
-                Browse Upcoming Workshops
-              </a>
-              <a
-                href="#register"
-                className="btn btn-secondary"
-              >
-                Registration Form
-              </a>
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* 2. UPCOMING WORKSHOPS SECTION */}
-      <section id="upcoming" className="section-spacer scroll-mt-20" aria-labelledby="upcoming-heading">
-        <Container width="wide">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between border-b border-line pb-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between border-b border-[var(--border-subtle)] pb-8">
             <SectionHeading
               eyebrow="Published Schedule"
-              title="Upcoming Workshops"
-              description="Review published workshop dates, syllabi, format modes, and available cohort capacities."
+              title="Workshops & academic forums"
+              description="Review confirmed workshop dates, modes, venues, and cohort capacities."
             />
 
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-muted mr-1">Filter:</span>
-              {categories.map((cat) => (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] p-1">
                 <button
-                  key={cat}
                   type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    selectedCategory === cat
-                      ? 'bg-navy text-ivory'
-                      : 'border border-line bg-white text-navy hover:border-gold'
+                  onClick={() => setActiveTab('upcoming')}
+                  className={`min-h-[40px] rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    activeTab === 'upcoming'
+                      ? 'bg-[#0F766E] text-white dark:bg-[#5FD0C0] dark:text-[#1F2933]'
+                      : 'text-[var(--text-heading)] hover:text-[var(--color-blue)]'
                   }`}
                 >
-                  {cat}
+                  Scheduled (
+                  {
+                    publishedOnly.filter(
+                      (w) => w.status !== 'Archived' && w.status !== 'Completed'
+                    ).length
+                  }
+                  )
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('archived')}
+                  className={`min-h-[40px] rounded-full px-4 py-1.5 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'archived'
+                      ? 'bg-[#0F766E] text-white dark:bg-[#5FD0C0] dark:text-[#1F2933]'
+                      : 'text-[var(--text-heading)] hover:text-[var(--color-blue)]'
+                  }`}
+                >
+                  <Archive className="size-3.5" aria-hidden="true" />
+                  <span>Archived</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`min-h-[40px] rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      selectedCategory === cat
+                        ? 'bg-[#0F766E] text-white font-bold'
+                        : 'border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-heading)] hover:border-[var(--color-blue)]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Live Data / Development Preview Notice */}
-          <div className="mt-6 flex items-center gap-2 text-xs font-medium text-muted border-l-2 border-gold pl-3">
-            <Info className="size-3.5 text-gold shrink-0" aria-hidden="true" />
-            <span>
-              {isRemoteData
-                ? 'Live Database: Published workshops are served directly from your Supabase cluster.'
-                : 'Development Preview: Workshop dates and syllabi below reflect sample scheduling pending final client calendar confirmation.'}
-            </span>
-          </div>
+          {isLoadingWorkshops && (
+            <div className="py-16 text-center">
+              <div className="mx-auto size-9 animate-spin rounded-full border-2 border-[var(--color-blue)] border-t-transparent" />
+              <p className="mt-3 text-sm font-semibold text-[var(--text-heading)]">
+                Loading published workshops...
+              </p>
+            </div>
+          )}
 
-          {/* Workshops Cards Grid */}
-          {upcomingWorkshops.length > 0 ? (
-            <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2">
-              {upcomingWorkshops.map((ws) => (
-                <article key={ws.id} className="surface-card p-6 md:p-8 flex flex-col justify-between">
+          {!isLoadingWorkshops && visibleWorkshops.length > 0 ? (
+            <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2">
+              {visibleWorkshops.map((ws) => (
+                <article
+                  key={ws.id}
+                  className="surface-card flex flex-col justify-between p-7 sm:p-8"
+                >
                   <div>
-                    {/* Header Badges */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-                      <div className="flex items-center gap-2">
-                        <span className="service-card-tag">{ws.tag}</span>
-                        <span className="rounded-sm bg-navy/10 px-2.5 py-0.5 text-xs font-semibold text-navy">
-                          {ws.format}
-                        </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="yellow" size="sm">
+                          {ws.tag || ws.format}
+                        </Badge>
+                        <Badge variant="soft" size="sm">
+                          {ws.category}
+                        </Badge>
                       </div>
-                      <span className="rounded-sm border border-gold/40 bg-gold/10 px-2 py-0.5 text-xs font-semibold text-navy">
-                        {ws.capacity}
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted-ui)]">
+                        <Calendar className="size-3.5 text-[var(--color-blue)] dark:text-[var(--color-yellow)]" aria-hidden="true" />
+                        <span>{ws.date}</span>
                       </span>
                     </div>
 
-                    {/* Title & Description */}
-                    <h2 className="type-title mt-4 text-navy font-heading font-semibold">
-                      {ws.title}
-                    </h2>
-                    <p className="type-body mt-3 text-sm text-charcoal leading-relaxed">
-                      {ws.description}
-                    </p>
+                    <h3 className="type-title mt-5">{ws.title}</h3>
+                    <p className="type-body mt-3 text-sm">{ws.description}</p>
 
-                    {/* Schedule Metadata */}
-                    <div className="mt-6 space-y-2 border-t border-line pt-4 text-xs text-charcoal">
-                      <div className="flex items-center gap-2.5">
-                        <Calendar className="size-4 text-gold shrink-0" aria-hidden="true" />
-                        <span className="font-medium text-navy">{ws.date}</span>
-                      </div>
-                      <div className="flex items-center gap-2.5">
-                        <Clock className="size-4 text-gold shrink-0" aria-hidden="true" />
-                        <span>{ws.time}</span>
-                      </div>
-                      <div className="flex items-center gap-2.5">
-                        <MapPin className="size-4 text-gold shrink-0" aria-hidden="true" />
-                        <span className="text-muted">{ws.location}</span>
-                      </div>
+                    <div className="mt-5 space-y-2 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted-ui)]">
+                      {ws.time && (
+                        <div className="flex items-center gap-2">
+                          <Clock className="size-3.5 text-[var(--color-blue)] dark:text-[var(--color-yellow)] shrink-0" aria-hidden="true" />
+                          <span>Time: {ws.time}</span>
+                        </div>
+                      )}
+                      {ws.location && (
+                        <div className="flex items-center gap-2">
+                          <MapPin className="size-3.5 text-[var(--color-blue)] dark:text-[var(--color-yellow)] shrink-0" aria-hidden="true" />
+                          <span>Venue: {ws.location}</span>
+                        </div>
+                      )}
+                      {ws.capacity && (
+                        <div className="flex items-center gap-2">
+                          <Users className="size-3.5 text-[var(--color-blue)] dark:text-[var(--color-yellow)] shrink-0" aria-hidden="true" />
+                          <span>Cohort Size: {ws.capacity}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="mt-8 pt-4 border-t border-line flex flex-wrap items-center gap-3">
-                    <Link
+                  <div className="mt-7 border-t border-[var(--border-subtle)] pt-5 flex flex-wrap items-center justify-between gap-3">
+                    <Button
                       to={`/workshops/${ws.id}`}
-                      className="btn btn-secondary btn-sm"
+                      variant="primary"
+                      size="sm"
+                      iconRight={ArrowRight}
                     >
-                      View Details & Syllabus
-                    </Link>
+                      View Workshop Details
+                    </Button>
                     <button
                       type="button"
                       onClick={() => handleSelectWorkshopToRegister(ws.id)}
-                      className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+                      className="min-h-[44px] px-3 text-xs font-bold text-[var(--color-blue)] dark:text-[var(--color-yellow)] hover:underline cursor-pointer"
                     >
-                      <span>Register for Session</span>
-                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                      Quick Register ↓
                     </button>
                   </div>
                 </article>
               ))}
             </div>
           ) : (
-            <div className="mt-8 border border-line bg-white p-12 text-center shadow-rest">
-              <BookOpen className="mx-auto size-10 text-gold opacity-80" aria-hidden="true" />
-              <h3 className="type-title mt-3 text-navy">No Workshops in Selected Category</h3>
-              <p className="type-body mx-auto mt-2 max-w-md text-sm text-charcoal">
-                There are currently no sessions scheduled under this category. Please check back shortly or reset your filter.
-              </p>
-              <div className="mt-4">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setSelectedCategory('All')}
-                >
-                  View All Workshops
-                </Button>
+            !isLoadingWorkshops && (
+              <div className="mt-10 ui-panel p-12 text-center">
+                <BookOpen className="mx-auto size-12 text-[var(--color-blue)] dark:text-[var(--color-yellow)] opacity-85" aria-hidden="true" />
+                <h3 className="type-title mt-4">
+                  {activeTab === 'upcoming'
+                    ? 'No Scheduled Workshops Currently Available'
+                    : 'No Archived Workshops on Record'}
+                </h3>
+                <p className="type-body mx-auto mt-2 max-w-md text-sm">
+                  {activeTab === 'upcoming'
+                    ? 'Public educational sessions are published periodically according to academic terms.'
+                    : 'Historical workshop archives appear here once past sessions conclude.'}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <Button to="/contact" variant="primary" size="sm">
+                    Inquire for Custom Sessions
+                  </Button>
+                  {activeTab === 'archived' && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setActiveTab('upcoming')}
+                    >
+                      View Scheduled Workshops
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
+            )
           )}
         </Container>
       </section>
 
-      {/* 3. WORKSHOP REGISTRATION FORM SECTION */}
-      <section id="register" className="section-spacer border-t border-line bg-white scroll-mt-20" aria-labelledby="register-heading">
+      {/* 3. REGISTRATION FORM SECTION */}
+      <section
+        id="register"
+        className="section-spacer section-soft scroll-mt-20"
+        aria-labelledby="register-heading"
+      >
         <Container width="narrow">
           <SectionHeading
             eyebrow="Participant Registration"
-            title="Reserve Your Workshop Seat"
-            description="Complete the registration form to sign up for an upcoming BZ Education workshop. Confirmation and session access links will be sent to your email."
+            title="Register for a scheduled workshop"
+            description="Complete the form below to reserve your seat. Session details are sent to your email."
             align="center"
           />
 
-          <div className="mt-10">
-            {/* Backend Connectivity Status */}
-            {!isSupabaseConfigured && (
-              <div className="mb-6 border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 shadow-rest">
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="size-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <span className="font-bold text-amber-900">Database Status: Local Standby</span>
-                    <p className="mt-0.5 text-amber-900/90 leading-relaxed">
-                      Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in <code>.env</code> to store registrations in production.
-                    </p>
-                    <label className="mt-2 flex items-center gap-2 cursor-pointer font-semibold text-navy">
-                      <input
-                        type="checkbox"
-                        checked={allowStagingTest}
-                        onChange={(e) => setAllowStagingTest(e.target.checked)}
-                        className="check-input size-3.5"
-                      />
-                      <span>Enable Local Staging Test Mode (allows test submission & reference code preview)</span>
-                    </label>
-                  </div>
+          {!isSupabaseConfigured && (
+            <div className="mt-8 rounded-[24px] border border-amber-400/40 bg-amber-500/10 p-5 text-sm">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="size-5 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
+                <div>
+                  <h4 className="font-heading text-sm font-bold text-[var(--text-heading)]">
+                    Backend Database Status: Local Standby
+                  </h4>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted-ui)]">
+                    Live Supabase credentials are not detected locally. Enable Local Staging Test Mode to preview validation and ticket code output.
+                  </p>
+                  <label className="mt-3 inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer text-xs font-semibold text-[var(--text-heading)]">
+                    <input
+                      type="checkbox"
+                      checked={allowStagingTest}
+                      onChange={(e) => setAllowStagingTest(e.target.checked)}
+                      className="check-input"
+                    />
+                    <span>Enable Local Staging Test Mode</span>
+                  </label>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {regResult && regResult.success ? (
-              <div className="surface-card p-8 text-center border-t-4 border-t-gold">
-                <div className="mx-auto flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                  <CheckCircle2 className="size-7" aria-hidden="true" />
-                </div>
+          {regResult && regResult.success ? (
+            <div className="mt-8 ui-panel p-8 sm:p-10 space-y-6">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                <CheckCircle2 className="size-8" aria-hidden="true" />
+              </div>
 
-                <h3 className="type-headline mt-4 text-navy">
-                  Registration Confirmed
-                </h3>
+              <h3 className="type-headline">Workshop Registration Confirmed</h3>
 
-                <div className="mx-auto mt-4 max-w-sm rounded-sm border border-gold bg-gold/10 p-3">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Registration Reference:
-                  </span>
-                  <p className="font-mono text-xl font-bold tracking-wider text-navy mt-0.5">
-                    {regResult.referenceNumber}
-                  </p>
-                </div>
-
-                {regResult.isStagingPreview && (
-                  <p className="mt-3 text-xs text-amber-900 bg-amber-50 border border-amber-200 p-2.5 rounded-sm">
-                    {regResult.message}
-                  </p>
-                )}
-
-                <p className="type-body mx-auto mt-4 max-w-md text-sm text-charcoal">
-                  Thank you, <strong>{regData.fullName}</strong>. A session calendar invitation and access instructions will be delivered to <strong>{regData.email}</strong>.
+              <div className="rounded-[20px] border border-[var(--color-yellow)]/45 bg-[var(--color-yellow-soft)] p-5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                  Official Registration Ticket Code
+                </span>
+                <p className="font-mono text-2xl font-bold tracking-wider text-[var(--text-heading)] mt-1">
+                  {regResult.referenceNumber}
                 </p>
-
-                <div className="mt-6 pt-4 border-t border-line">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      setRegResult(null)
-                      setRegData({
-                        fullName: '',
-                        email: '',
-                        phone: '',
-                        workshopId: workshops[0]?.id || '',
-                      })
-                    }}
-                  >
-                    Register Another Participant
-                  </Button>
-                </div>
               </div>
-            ) : (
-              <FormPanel onSubmit={handleRegistrationSubmit}>
+
+              {regResult.isStagingPreview && (
+                <p className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs font-medium text-[var(--text-heading)]">
+                  {regResult.message}
+                </p>
+              )}
+
+              <div className="space-y-2 text-sm text-[var(--text-body)] border-t border-[var(--border-subtle)] pt-4">
+                <p>• Confirmation email recorded for <strong>{regData.email}</strong>.</p>
+                <p>• Session joining link and syllabus arrive prior to commencement.</p>
+              </div>
+
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  setRegResult(null)
+                  setRegData({
+                    fullName: '',
+                    email: '',
+                    phone: '',
+                    workshopId: publishedWorkshops[0]?.id || '',
+                    honeypot: '',
+                  })
+                }}
+              >
+                Register Another Participant
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-8">
+              <FormPanel onSubmit={handleRegistrationSubmit} noValidate>
                 {regResult && !regResult.success && (
-                  <div className="border border-red-300 bg-red-50 p-3.5 text-xs font-semibold text-red-900 flex items-start gap-2">
-                    <AlertCircle className="size-4 shrink-0 text-red-700 mt-0.5" aria-hidden="true" />
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-2xl border border-red-500/35 bg-red-500/10 p-4 text-xs font-semibold text-red-700 dark:text-red-300"
+                  >
+                    <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{regResult.error}</span>
                   </div>
                 )}
 
-                {/* Workshop Selection */}
+                <input
+                  type="text"
+                  name="honeypot"
+                  value={regData.honeypot}
+                  onChange={handleInputChange}
+                  className="sr-only"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                />
+
                 <Select
                   label="Select Workshop Session"
                   name="workshopId"
                   value={regData.workshopId}
                   onChange={handleInputChange}
+                  options={workshops.map((w) => ({
+                    value: w.id,
+                    label: `${w.title} (${w.date || 'Scheduled Date'})`,
+                  }))}
                   required
                   error={regErrors.workshopId}
                   disabled={isSubmitting}
-                  options={workshops
-                    .filter((w) => w.isPublished)
-                    .map((w) => ({
-                      value: w.id,
-                      label: `${w.title} (${w.date || 'Scheduled'})`,
-                    }))}
-                  placeholder=""
                 />
 
                 <div className="form-grid">
                   <Input
                     label="Full Name"
                     name="fullName"
-                    placeholder="e.g. Maya Lin"
+                    placeholder="e.g. Zara Vance"
                     required
                     value={regData.fullName}
                     onChange={handleInputChange}
@@ -438,13 +496,13 @@ export default function WorkshopsPage() {
                     label="Email Address"
                     name="email"
                     type="email"
-                    placeholder="e.g. maya@example.com"
+                    placeholder="e.g. zara@example.com"
                     required
                     value={regData.email}
                     onChange={handleInputChange}
                     error={regErrors.email}
                     disabled={isSubmitting}
-                    hint="Virtual room link will be sent here."
+                    hint="Session link will be sent here."
                   />
                 </div>
 
@@ -452,66 +510,30 @@ export default function WorkshopsPage() {
                   label="Contact Telephone"
                   name="phone"
                   type="tel"
-                  placeholder="e.g. +44 20 7946 0991"
+                  placeholder="e.g. 03459364951 / +92 345 9364951"
                   required
                   value={regData.phone}
                   onChange={handleInputChange}
                   error={regErrors.phone}
                   disabled={isSubmitting}
-                  hint="For SMS reminder and registration confirmation."
                 />
 
-                <div className="mt-2 pt-3 border-t border-line">
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
                   <Button
                     type="submit"
                     variant="primary"
                     size="lg"
-                    iconRight={Send}
                     loading={isSubmitting}
-                    disabled={isSubmitting}
-                    fullWidth
+                    iconRight={Send}
                   >
-                    Complete Workshop Registration
+                    Confirm Registration
                   </Button>
+                  <span className="text-xs text-[var(--text-muted-ui)] flex items-center gap-1.5">
+                    <Lock className="size-3.5 text-[var(--color-blue)] dark:text-[var(--color-yellow)]" aria-hidden="true" />
+                    <span>Secure participant enrollment</span>
+                  </span>
                 </div>
               </FormPanel>
-            )}
-          </div>
-        </Container>
-      </section>
-
-      {/* 4. PAST WORKSHOPS (VERIFIED RECORDS ONLY) */}
-      <section className="section-spacer border-t border-line" aria-labelledby="past-workshops-heading">
-        <Container width="wide">
-          <SectionHeading
-            eyebrow="Archive & Records"
-            title="Past Workshops"
-            description="Verified historical records and archives of previously conducted BZ Education workshops."
-          />
-
-          {verifiedPastWorkshops.length > 0 ? (
-            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-              {verifiedPastWorkshops.map((ws) => (
-                <div key={ws.id} className="surface-card p-6 opacity-75">
-                  <span className="text-xs font-semibold text-muted">{ws.date}</span>
-                  <h3 className="type-title mt-2 text-navy">{ws.title}</h3>
-                  <p className="type-body mt-2 text-xs text-charcoal">{ws.description}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-8 border border-line bg-white p-8 shadow-rest">
-              <div className="flex items-start gap-3">
-                <Users className="size-5 text-gold shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <h4 className="font-heading text-sm font-semibold text-navy">
-                    No Historical Archives Cataloged Yet
-                  </h4>
-                  <p className="mt-1 text-xs text-charcoal leading-relaxed">
-                    In adherence to verified data standards, past workshops are only listed when confirmed historical records exist. Records of completed cohorts, workshop syllabi, and attendee resources will be archived here following the conclusion of current sessions.
-                  </p>
-                </div>
-              </div>
             </div>
           )}
         </Container>

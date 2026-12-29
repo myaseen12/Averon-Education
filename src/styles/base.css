@@ -4,8 +4,8 @@
 */
 
 html {
-  background-color: var(--color-ivory);
-  color: var(--color-charcoal);
+  background-color: var(--surface-page);
+  color: var(--text-body);
   font-family: var(--font-body);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,11 +16,12 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--color-ivory);
-  color: var(--color-charcoal);
+  background-color: var(--surface-page);
+  color: var(--text-body);
   font-family: var(--font-body);
   font-size: var(--text-body);
   line-height: 1.65;
+  transition: background-color var(--duration-normal) var(--ease), color var(--duration-normal) var(--ease);
 }
 
 h1,
@@ -31,9 +32,9 @@ h5,
 h6 {
   margin: 0;
   font-family: var(--font-heading);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.025em;
-  color: var(--color-navy);
+  color: var(--text-heading);
   text-wrap: balance;
 }
 
@@ -53,20 +54,21 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-navy);
+  outline: 2px solid var(--color-blue);
   outline-offset: 3px;
 }
 
 .site-footer :focus-visible,
+.hero-navy :focus-visible,
 .btn-primary:focus-visible,
 [data-theme='dark'] :focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-yellow);
   outline-offset: 3px;
 }
 
 /* Brand Selection Highlight */
 ::selection {
-  background-color: var(--color-gold);
+  background-color: var(--color-yellow);
   color: var(--color-navy);
 }
 
@@ -78,11 +80,12 @@ a {
   z-index: 9999;
   transform: translateY(-200%);
   background: var(--color-navy);
-  color: var(--color-ivory);
-  padding: 0.75rem 1.25rem;
-  font-weight: 500;
+  color: var(--color-white);
+  padding: 0.75rem 1.35rem;
+  font-weight: 600;
   font-size: var(--text-small);
-  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-yellow);
   text-decoration: none;
   transition: transform var(--duration-fast) var(--ease);
 }
@@ -91,11 +94,11 @@ a {
   transform: translateY(0);
 }
 
-/* Editorial Animations */
+/* Smooth Entrance & Subtle Micro-Animations */
 @keyframes bz-rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -112,12 +115,24 @@ a {
   }
 }
 
+@keyframes bz-pulse-ring {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.03);
+    opacity: 0.32;
+  }
+}
+
 .rise-in {
-  animation: bz-rise 650ms var(--ease) both;
+  animation: bz-rise 600ms var(--ease) both;
 }
 
 .fade-in {
-  animation: bz-fade 450ms var(--ease) both;
+  animation: bz-fade 420ms var(--ease) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -126,8 +141,15 @@ a {
   }
   .rise-in,
   .fade-in,
-  .mobile-menu-drawer {
+  .mobile-menu-drawer,
+  .hero-ring,
+  .btn,
+  .surface-card,
+  .media-frame img,
+  .service-card-footer-icon,
+  .announcement-action svg {
     animation: none !important;
     transition: none !important;
+    transform: none !important;
   }
 }

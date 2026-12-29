@@ -9,15 +9,30 @@
       name="description"
       content="BZ Education. Your Pathway to Achievement. Premium academic advisory, higher education admissions mentorship, and curriculum guidance."
     />
-    <meta name="theme-color" content="#172B45" />
+    <meta name="theme-color" content="#0F766E" />
+
+    <!-- Prevent theme flash before React hydration -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('bz_theme_v1');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Open Graph / SEO Metadata -->
+    <link rel="canonical" href="https://bzeducation.org/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BZ Education" />
     <meta property="og:title" content="BZ Education | Your Pathway to Achievement" />
     <meta
       property="og:description"
       content="BZ Education empowers ambitious scholars with structured pathways to world-class academic institutions."
     />
+    <meta property="og:url" content="https://bzeducation.org/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="BZ Education | Your Pathway to Achievement" />
     <meta
@@ -25,11 +40,32 @@
       content="BZ Education empowers ambitious scholars with structured pathways to world-class academic institutions."
     />
 
-    <!-- Google Fonts: Manrope (headings) & DM Sans (body) -->
+    <!-- JSON-LD Structured Data Schema -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "EducationalOrganization",
+        "name": "BZ Education",
+        "alternateName": "BZ Education Advisory",
+        "url": "https://bzeducation.org",
+        "logo": "https://bzeducation.org/favicon.svg",
+        "slogan": "Your Pathway to Achievement.",
+        "description": "Premium academic advisory, higher education admissions mentorship, course structure tutoring, and professional examination coordination.",
+        "telephone": "+92 345 9364951",
+        "email": "bakhtzada.6451@gmail.com",
+        "sameAs": [
+          "https://www.facebook.com/share/1L28BhZsWq/",
+          "https://youtube.com/@bakhtzada.6451?si=WSWuD6Z8L4FJuNG0",
+          "https://chat.whatsapp.com/B4mM51TTH2fB0a1CBtSlgT"
+        ]
+      }
+    </script>
+
+    <!-- Google Fonts: Sora (headings) & Inter (body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Manrope:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>

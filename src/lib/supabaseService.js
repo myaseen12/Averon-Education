@@ -1,7 +1,7 @@
-import { supabase, isSupabaseConfigured } from './supabase'
-import { generateReferenceNumber, validateAttachment } from './inquiryService'
-import { publishedWorkshops, publishedAnnouncements } from './data'
-import { DEFAULT_SITE_CONFIG } from './site'
+import { supabase, isSupabaseConfigured } from './supabase.js'
+import { generateReferenceNumber, validateAttachment } from './inquiryService.js'
+import { publishedWorkshops, publishedAnnouncements } from './data.js'
+import { DEFAULT_SITE_CONFIG } from './site.js'
 
 // Map of collection keys used in UI to exact Supabase database table names
 export const TABLE_MAP = {
@@ -9,8 +9,8 @@ export const TABLE_MAP = {
   admissionRequests: 'admission_requests',
   assignments: 'assignment_requests',
   assignmentRequests: 'assignment_requests',
-  examinations: 'service_requests',
-  examinationInquiries: 'service_requests',
+  examinations: 'examination_inquiries',
+  examinationInquiries: 'examination_inquiries',
   serviceRequests: 'service_requests',
   examSchedules: 'exam_schedules',
   workshops: 'workshops',
@@ -186,9 +186,9 @@ export async function submitAssignmentToSupabase({ formData, file = null }) {
 }
 
 /**
- * Submits an examination inquiry to the 'service_requests' Supabase table.
+ * Submits an examination inquiry to the 'examination_inquiries' Supabase table.
  */
-export async function submitExamInquiryToSupabase({ formData }) {
+export async function submitExamInquiryToSupabase({ formData, file = null }) {
   const referenceNumber = generateReferenceNumber('EXM')
 
   if (!isSupabaseConfigured || !supabase) {
@@ -200,34 +200,70 @@ export async function submitExamInquiryToSupabase({ formData }) {
   }
 
   try {
+    let documentPath = null
+    if (file) {
+      const uploadRes = await uploadInquiryDocument(file, 'examinations', referenceNumber)
+      if (uploadRes.error) {
+        return { success: false, referenceNumber, error: uploadRes.error }
+      }
+      documentPath = uploadRes.path
+    }
+
     const { data, error } = await supabase
-      .from('service_requests')
+      .from('examination_inquiries')
       .insert([
         {
           reference_number: referenceNumber,
-          service_type: 'examination-arrangements',
           full_name: formData.fullName.trim(),
           email: formData.email.trim().toLowerCase(),
           phone: formData.phone.trim(),
-          details: {
-            examDetails: formData.examDetails,
-            preferredDate: formData.preferredDate,
-            message: formData.message,
-          },
+          exam_details: formData.examDetails || '',
+          preferred_date: formData.preferredDate || null,
+          message: formData.message || '',
+          document_path: documentPath,
           status: 'Pending',
         },
       ])
       .select()
 
     if (error) {
-      return { success: false, referenceNumber, error: error.message }
+      // Graceful fallback to service_requests if table not yet migrated
+      const fallback = await supabase
+        .from('service_requests')
+        .insert([
+          {
+            reference_number: referenceNumber,
+            service_type: 'examination-arrangements',
+            full_name: formData.fullName.trim(),
+            email: formData.email.trim().toLowerCase(),
+            phone: formData.phone.trim(),
+            details: {
+              examDetails: formData.examDetails,
+              preferredDate: formData.preferredDate,
+              message: formData.message,
+            },
+            document_path: documentPath,
+            status: 'Pending',
+          },
+        ])
+        .select()
+
+      if (fallback.error) {
+        return { success: false, referenceNumber, error: error.message }
+      }
+      return {
+        success: true,
+        referenceNumber,
+        data: fallback.data?.[0],
+        message: 'Your examination inquiry has been recorded in the BZ Education database.',
+      }
     }
 
     return {
       success: true,
       referenceNumber,
       data: data?.[0],
-      message: 'Your examination inquiry has been recorded in the BZ Education database.',
+      message: 'Your examination coordination inquiry has been recorded in the BZ Education database.',
     }
   } catch (err) {
     return {
@@ -352,8 +388,12 @@ export function mapDatabaseWorkshop(row) {
     isPublished: row.is_published ?? (row.status === 'Published'),
     status: row.status,
     capacity: row.capacity || 30,
+    registeredCount: row.registered_count || 0,
+    imageUrl: row.image_url || '',
     summary: row.description ? (row.description.length > 150 ? row.description.slice(0, 150) + '...' : row.description) : '',
     description: row.description || '',
+    fullDetails: row.full_details || '',
+    agenda: Array.isArray(row.agenda) ? row.agenda : [],
     included: [
       'Interactive Live Instruction & Real-Time Q&A',
       'Digital Workbook & Resource Materials',
@@ -374,6 +414,7 @@ export function mapDatabaseAnnouncement(row) {
     date: row.publication_date || (row.created_at ? row.created_at.split('T')[0] : ''),
     category: row.category,
     tag: row.tag || 'Notice',
+    imageUrl: row.image_url || '',
     summary: row.summary,
     content: row.content,
     isPublished: row.is_published ?? (row.status === 'Published'),
@@ -527,21 +568,53 @@ export async function fetchRemoteSiteSettings() {
       if (!error && data) {
         return {
           data: {
-            siteName: data.site_name,
+            name: data.site_name || 'BZ Education',
+            siteName: data.site_name || 'BZ Education',
             tagline: data.tagline,
-            officeHours: data.office_hours,
-            address: data.address,
-            email: data.email,
-            phone: data.phone,
-            whatsappNumber: data.whatsapp_number,
-            whatsappCountryCode: data.whatsapp_country_code,
-            whatsappCommunityUrl: data.whatsapp_community_url,
-            facebookUrl: data.facebook_url,
-            whatsappPrefilledMessage: data.whatsapp_prefilled_message,
-            enableWhatsAppContact: data.enable_whatsapp_contact,
-            enableWhatsAppCommunity: data.enable_whatsapp_community,
-            enableFacebook: data.enable_facebook,
-            allowPublicInquiries: data.allow_public_inquiries,
+            officeHours: data.office_hours || '',
+            address: data.address || '',
+            email: data.email ?? DEFAULT_SITE_CONFIG.email,
+            phone: data.phone || '03459364951',
+            whatsappNumber: data.whatsapp_number || '03459364951',
+            whatsappCountryCode: data.whatsapp_country_code || '92',
+            whatsappCommunityUrl: data.whatsapp_community_url || '',
+            facebookUrl: data.facebook_url || '',
+            youtubeUrl: data.youtube_url ?? DEFAULT_SITE_CONFIG.youtubeUrl,
+            whatsappPrefilledMessage: data.whatsapp_prefilled_message || '',
+            enableWhatsAppContact: data.enable_whatsapp_contact ?? true,
+            enableWhatsAppCommunity: data.enable_whatsapp_community ?? true,
+            enableFacebook: data.enable_facebook ?? true,
+            enableYouTube: data.enable_youtube ?? true,
+            enableEmail: data.enable_email ?? true,
+            allowPublicInquiries: data.allow_public_inquiries ?? true,
+            heroHeading: data.hero_heading || '',
+            heroSubheading: data.hero_subheading || '',
+            heroPrimaryCta: data.hero_primary_cta || '',
+            heroSecondaryCta: data.hero_secondary_cta || '',
+            heroImageUrl: data.hero_image_url || '',
+            aboutHeading: data.about_heading || '',
+            aboutDescription: data.about_description || '',
+            aboutMission: data.about_mission || '',
+            aboutImageUrl: data.about_image_url || '',
+            admissionSummary: data.admission_summary || '',
+            assignmentSummary: data.assignment_summary || '',
+            examinationSummary: data.examination_summary || '',
+            footerTagline: data.footer_tagline || '',
+            footerCopyright: data.footer_copyright || '',
+            faqs: Array.isArray(data.faqs) && data.faqs.length > 0 ? data.faqs : DEFAULT_SITE_CONFIG.faqs,
+            servicesCatalog: Array.isArray(data.services_catalog) ? data.services_catalog : [],
+            bannerEnabled: data.banner_enabled ?? false,
+            bannerText: data.banner_text || '',
+            bannerLink: data.banner_link || '',
+            metaTitleTemplate: data.meta_title_template || '',
+            defaultMetaDescription: data.default_meta_description || '',
+            metaKeywords: data.meta_keywords || '',
+            canonicalBaseUrl: data.canonical_base_url || '',
+            ogTitle: data.og_title || '',
+            ogDescription: data.og_description || '',
+            ogImage: data.og_image || '',
+            allowIndexation: data.allow_indexation ?? true,
+            googleSearchConsoleTag: data.google_search_console_tag || '',
           },
           error: null,
           isRemote: true,
@@ -553,6 +626,85 @@ export async function fetchRemoteSiteSettings() {
   }
 
   return { data: DEFAULT_SITE_CONFIG, error: null, isRemote: false }
+}
+
+/**
+ * Persists site settings to the 'site_settings' Supabase table.
+ */
+export async function updateRemoteSiteSettings(settings) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase is not configured' }
+  }
+
+  try {
+    const basePayload = {
+      id: 'default_config',
+      site_name: settings.name || settings.siteName || 'BZ Education',
+      tagline: settings.tagline || 'Your Pathway to Achievement.',
+      office_hours: settings.officeHours || '',
+      address: settings.address || '',
+      email: settings.email ?? '',
+      phone: settings.phone || '03459364951',
+      whatsapp_number: settings.whatsappNumber || '03459364951',
+      whatsapp_country_code: settings.whatsappCountryCode || '92',
+      whatsapp_community_url: settings.whatsappCommunityUrl ?? '',
+      facebook_url: settings.facebookUrl ?? '',
+      youtube_url: settings.youtubeUrl ?? '',
+      whatsapp_prefilled_message: settings.whatsappPrefilledMessage ?? '',
+      enable_whatsapp_contact: settings.enableWhatsAppContact ?? true,
+      enable_whatsapp_community: settings.enableWhatsAppCommunity ?? true,
+      enable_facebook: settings.enableFacebook ?? true,
+      enable_youtube: settings.enableYouTube ?? true,
+      enable_email: settings.enableEmail ?? true,
+      allow_public_inquiries: settings.allowPublicInquiries ?? true,
+      hero_heading: settings.heroHeading || '',
+      hero_subheading: settings.heroSubheading || '',
+      hero_primary_cta: settings.heroPrimaryCta || '',
+      hero_secondary_cta: settings.heroSecondaryCta || '',
+      about_mission: settings.aboutMission || '',
+      banner_enabled: settings.bannerEnabled ?? false,
+      banner_text: settings.bannerText || '',
+      banner_link: settings.bannerLink || '',
+      meta_title_template: settings.metaTitleTemplate || '',
+      default_meta_description: settings.defaultMetaDescription || '',
+      meta_keywords: settings.metaKeywords || '',
+      canonical_base_url: settings.canonicalBaseUrl || '',
+      og_title: settings.ogTitle || '',
+      og_description: settings.ogDescription || '',
+      og_image: settings.ogImage || '',
+      allow_indexation: settings.allowIndexation ?? true,
+      google_search_console_tag: settings.googleSearchConsoleTag || '',
+      updated_at: new Date().toISOString(),
+    }
+
+    const extendedPayload = {
+      ...basePayload,
+      hero_image_url: settings.heroImageUrl ?? '',
+      about_heading: settings.aboutHeading ?? '',
+      about_description: settings.aboutDescription ?? '',
+      about_image_url: settings.aboutImageUrl ?? '',
+      admission_summary: settings.admissionSummary ?? '',
+      assignment_summary: settings.assignmentSummary ?? '',
+      examination_summary: settings.examinationSummary ?? '',
+      footer_tagline: settings.footerTagline ?? '',
+      footer_copyright: settings.footerCopyright ?? '',
+      faqs: Array.isArray(settings.faqs) ? settings.faqs : [],
+      services_catalog: Array.isArray(settings.servicesCatalog) ? settings.servicesCatalog : [],
+    }
+
+    const { data, error } = await supabase
+      .from('site_settings')
+      .upsert([extendedPayload])
+      .select()
+
+    if (error) {
+      return { success: false, error: error.message }
+    }
+
+    return { success: true, data: data?.[0] }
+  } catch (err) {
+    return { success: false, error: err.message }
+  }
 }
 
 /**
@@ -648,7 +800,13 @@ export async function fetchRemoteTableRecords(collectionKey, {
     // Apply search filter
     if (search.trim()) {
       const q = `%${search.trim()}%`
-      if (tableName === 'admission_requests' || tableName === 'assignment_requests' || tableName === 'contact_messages') {
+      if (
+        tableName === 'admission_requests' ||
+        tableName === 'assignment_requests' ||
+        tableName === 'examination_inquiries' ||
+        tableName === 'service_requests' ||
+        tableName === 'contact_messages'
+      ) {
         query = query.or(`full_name.ilike.${q},email.ilike.${q},reference_number.ilike.${q}`)
       } else if (tableName === 'workshops' || tableName === 'announcements') {
         query = query.or(`title.ilike.${q},category.ilike.${q}`)
@@ -677,6 +835,8 @@ export async function fetchRemoteTableRecords(collectionKey, {
       date: item.publication_date || item.created_at?.split('T')[0] || item.date_label || '',
       fullName: item.full_name || item.name || '',
       programSubject: item.program_subject || '',
+      examDetails: item.exam_details || item.details?.examDetails || item.subject || '',
+      preferredDate: item.preferred_date || item.details?.preferredDate || item.date || '',
       examTitle: item.exam_title || '',
       awardingBody: item.awarding_body || '',
       registrationDeadline: item.registration_deadline || '',

@@ -1,105 +1,121 @@
-import { useEffect } from 'react'
 import {
   ArrowRight,
-  Shield,
-  Target,
+  Clock,
+  ExternalLink,
   Eye,
   HeartHandshake,
   Layers,
-  MessageSquare,
-  Clock,
-  MapPin,
   Mail,
-  ExternalLink,
+  MessageSquare,
+  Phone,
+  Shield,
+  Target,
 } from 'lucide-react'
-import { Container, Button, SectionHeading, MediaFrame } from '../components/ui'
-import { site } from '../lib/site'
+import { Button, Container, SectionHeading } from '../components/ui'
+import PageHero from '../components/ui/PageHero'
+import {
+  FacebookIcon,
+  WhatsAppCommunityIcon,
+  WhatsAppIcon,
+  YouTubeIcon,
+} from '../components/brand/SocialIcons'
+import { useSiteConfig } from '../context/useSiteConfig'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export default function AboutPage() {
-  useEffect(() => {
-    document.title = `About Us | ${site.name}`
-  }, [])
+  const {
+    config,
+    whatsappChatUrl,
+    whatsappDisplayNumber,
+    whatsappCommunityUrl,
+    facebookUrl,
+    youtubeUrl,
+    email,
+    mailtoUrl,
+    isWhatsAppContactEnabled,
+    isWhatsAppCommunityEnabled,
+    isFacebookEnabled,
+    isYouTubeEnabled,
+    isEmailEnabled,
+  } = useSiteConfig()
+
+  usePageMeta(
+    `About Us | ${config.name} — ${config.tagline || 'Your Pathway to Achievement.'}`,
+    `Learn about ${config.name}'s student-centered mentorship model, ethical academic standards, mission, vision, and verified communication channels.`
+  )
 
   return (
     <div>
-      {/* 1. HERO SECTION */}
-      <section className="section-spacer pt-12 md:pt-20 border-b border-line bg-white" aria-labelledby="about-hero">
-        <Container width="wide">
-          <div className="max-w-3xl">
-            <div className="rise-in">
-              <span className="type-eyebrow">About BZ Education</span>
-            </div>
+      {/* 1. NAVY HERO */}
+      <PageHero
+        eyebrow={`About ${config.name}`}
+        title="Dedicated academic guidance built on"
+        highlight="clarity & integrity."
+        description={`${config.name} supports learners through higher education admissions guidance, assignment tutoring and feedback, examination coordination, and academic workshops.`}
+        actions={
+          <>
+            <Button to="/services" variant="accent" size="lg" iconRight={ArrowRight}>
+              Explore Services
+            </Button>
+            <Button to="/contact" variant="outline-white" size="lg">
+              Contact Advisory Desk
+            </Button>
+          </>
+        }
+      />
 
-            <h1
-              id="about-hero"
-              className="rise-in type-display mt-6 font-heading font-bold text-navy"
-            >
-              Dedicated Academic Guidance Built on Clarity and Integrity.
-            </h1>
-
-            <div className="rise-in mt-6 h-0.5 w-24 bg-gold" />
-
-            <p className="rise-in type-body mt-6 text-lg leading-relaxed text-charcoal">
-              {site.name} provides students with personalized educational support, admission-related guidance, assignment assistance, examination coordination, and academic workshops designed to help them move forward.
-            </p>
-
-            <div className="rise-in mt-10 flex flex-wrap items-center gap-4">
-              <Button to="/services" variant="primary" size="lg" iconRight={ArrowRight}>
-                Explore Our Services
-              </Button>
-              <Button to="/contact" variant="secondary" size="lg">
-                Contact Advisory Desk
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* 2. ORGANIZATION INTRODUCTION & PROFESSIONAL IMAGE LAYOUT */}
+      {/* 2. OVERVIEW & IMAGERY */}
       <section className="section-spacer" aria-labelledby="intro-heading">
         <Container width="wide">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-6 space-y-5">
               <SectionHeading
                 eyebrow="Organization Overview"
-                title="A Structured Approach to Academic Growth"
-                description={`At ${site.name}, we believe that every student's educational trajectory benefits from deliberate planning, transparent advice, and dependable guidance.`}
+                title="Guidance that stays with you, not just advice."
+                description={`At ${config.name}, every student's academic journey benefits from structured planning, transparent advice, and consistent support.`}
               />
 
-              <div className="mt-6 space-y-4 text-charcoal">
-                <p className="type-body leading-relaxed">
-                  Established with the core mission to support learners at every stage of their studies, {site.name} assists students in preparing for university admissions, mastering complex assignment structures, coordinating examination schedules, and attending interactive skills workshops.
-                </p>
-                <p className="type-body leading-relaxed">
-                  We maintain strict adherence to ethical guidance. Our advisers do not write assignments on behalf of students or claim official examination-awarding status. Instead, we offer the tutoring, feedback, structural review, and administrative coordination that enable candidates to succeed on their own scholarly merits.
-                </p>
-              </div>
+              <p className="type-body text-[var(--text-body)]">
+                Founded to assist students navigating admissions prerequisites, demanding coursework, and assessment logistics, {config.name} pairs organized planning with thoughtful one-on-one attention.
+              </p>
 
-              <div className="mt-8 border-l-2 border-gold pl-4 text-sm text-charcoal/90 italic">
-                "{site.tagline}"
+              <p className="type-body text-[var(--text-body)]">
+                We uphold strict academic ethics: advisers focus on tutoring, constructive feedback, concept explanation, and administrative coordination so candidates advance on their own scholarly merits. We do not claim university awarding powers or complete assessed work on a student&apos;s behalf.
+              </p>
+
+              <div className="rounded-[24px] border border-[var(--color-yellow)]/45 bg-[var(--color-yellow-soft)] px-6 py-4 text-sm font-semibold text-[var(--text-heading)]">
+                &ldquo;{config.tagline}&rdquo;
               </div>
             </div>
 
-            {/* Professional Image Layout */}
             <div className="lg:col-span-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="overflow-hidden border border-line bg-white p-2 shadow-rest">
-                  <MediaFrame
-                    src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80"
-                    alt="Students reviewing coursework together in quiet study"
-                    aspectRatio="portrait"
-                    fallbackText="BZ Education Collaboration"
-                  />
-                  <p className="mt-2 text-center text-xs text-muted">Focused Academic Collaboration</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="ui-panel overflow-hidden p-3">
+                  <div className="overflow-hidden rounded-[22px] aspect-[4/5] bg-[#1F2933]">
+                    <img
+                      src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80"
+                      alt="Students reviewing coursework together"
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <p className="mt-2.5 text-center text-xs font-medium text-[var(--text-muted-ui)]">
+                    Collaborative Academic Study
+                  </p>
                 </div>
-                <div className="overflow-hidden border border-line bg-white p-2 shadow-rest sm:translate-y-6">
-                  <MediaFrame
-                    src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80"
-                    alt="Academic library and quiet study tables"
-                    aspectRatio="portrait"
-                    fallbackText="BZ Education Academic Heritage"
-                  />
-                  <p className="mt-2 text-center text-xs text-muted">Dedicated Study Environments</p>
+
+                <div className="ui-panel overflow-hidden p-3 sm:translate-y-6">
+                  <div className="overflow-hidden rounded-[22px] aspect-[4/5] bg-[#1F2933]">
+                    <img
+                      src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80"
+                      alt="University campus academic study environment"
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <p className="mt-2.5 text-center text-xs font-medium text-[var(--text-muted-ui)]">
+                    Structured Study Pathways
+                  </p>
                 </div>
               </div>
             </div>
@@ -107,38 +123,34 @@ export default function AboutPage() {
         </Container>
       </section>
 
-      {/* 3. MISSION AND VISION */}
-      <section className="section-spacer border-t border-line bg-white" aria-labelledby="mission-vision-heading">
+      {/* 3. MISSION & VISION */}
+      <section className="section-spacer section-soft" aria-labelledby="mission-vision-heading">
         <Container width="wide">
           <SectionHeading
             eyebrow="Purpose & Direction"
-            title="Our Mission and Vision"
-            description="The guiding principles shaping every consultation, workshop, and support service at BZ Education."
+            title="Our mission and vision"
+            description="The core principles behind every consultation, workshop, and service at BZ Education."
             align="center"
           />
 
-          <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-2">
-            {/* Mission */}
-            <div className="surface-card p-8 md:p-10 border-t-4 border-t-navy">
-              <div className="flex size-14 items-center justify-center rounded-sm bg-navy text-gold">
+          <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="ui-panel p-8 sm:p-10 space-y-5">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-[#0F766E] text-white dark:bg-[#5FD0C0] dark:text-[#1F2933]">
                 <Target className="size-7" aria-hidden="true" />
               </div>
-              <h3 className="type-headline mt-6 text-navy">Our Mission</h3>
-              <div className="my-4 h-0.5 w-16 bg-gold" />
-              <p className="type-body text-charcoal leading-relaxed">
-                To empower learners with structured, ethical, and accessible educational support. We provide individualized admission guidance, assignment tutoring, assessment coordination, and interactive workshops that equip students with the skills and confidence necessary to achieve their academic objectives.
+              <h2 className="type-headline">Our Mission</h2>
+              <p className="type-body text-[var(--text-body)]">
+                To empower ambitious learners with structured, ethical, and accessible educational guidance. We provide individualized admissions mentorship, assignment learning support, assessment coordination, and practical workshops that equip candidates with clarity and confidence.
               </p>
             </div>
 
-            {/* Vision */}
-            <div className="surface-card p-8 md:p-10 border-t-4 border-t-gold">
-              <div className="flex size-14 items-center justify-center rounded-sm bg-navy text-gold">
+            <div className="ui-panel p-8 sm:p-10 space-y-5">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-[#0F766E] text-white dark:bg-[#5FD0C0] dark:text-[#1F2933]">
                 <Eye className="size-7" aria-hidden="true" />
               </div>
-              <h3 className="type-headline mt-6 text-navy">Our Vision</h3>
-              <div className="my-4 h-0.5 w-16 bg-gold" />
-              <p className="type-body text-charcoal leading-relaxed">
-                To stand as a recognized benchmark of integrity and reliability in student advisory services. We envision an educational landscape where every student can access transparent, realistic, and dedicated guidance to unlock their full potential and move forward along their chosen pathway.
+              <h2 className="type-headline">Our Vision</h2>
+              <p className="type-body text-[var(--text-body)]">
+                To stand as a reliable, transparent partner in student academic advisory—where every learner can access honest, individualized mentorship to unlock their potential and progress steadily along their chosen pathway.
               </p>
             </div>
           </div>
@@ -146,150 +158,184 @@ export default function AboutPage() {
       </section>
 
       {/* 4. CORE VALUES */}
-      <section className="section-spacer border-t border-line" aria-labelledby="core-values-heading">
+      <section className="section-spacer" aria-labelledby="core-values-heading">
         <Container width="wide">
           <SectionHeading
             eyebrow="Guiding Standards"
-            title="Our Core Values"
-            description="Four fundamental commitments that define our student interactions, educational methodologies, and professional conduct."
+            title="Our core values"
+            description="Four commitments guiding our student communication, study methodology, and advisory standards."
             align="center"
           />
 
-          <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="surface-card p-6 md:p-8">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <Shield className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-5 text-navy">Academic Integrity</h3>
-              <p className="type-small mt-3 text-charcoal leading-relaxed">
-                We believe in genuine learning, student authorship, and honest guidance. We strictly uphold academic ethics across all tutoring and proofreading services.
-              </p>
-            </div>
-
-            <div className="surface-card p-6 md:p-8">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <HeartHandshake className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-5 text-navy">Student-Centered Focus</h3>
-              <p className="type-small mt-3 text-charcoal leading-relaxed">
-                Every candidate is an individual with distinct goals and circumstances. We listen attentively and craft bespoke recommendations for each learner.
-              </p>
-            </div>
-
-            <div className="surface-card p-6 md:p-8">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <Layers className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-5 text-navy">Clarity & Transparency</h3>
-              <p className="type-small mt-3 text-charcoal leading-relaxed">
-                We state our service scope clearly, set realistic expectations, and avoid exaggerated promises or unsubstantiated marketing statistics.
-              </p>
-            </div>
-
-            <div className="surface-card p-6 md:p-8">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <MessageSquare className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-5 text-navy">Responsive Guidance</h3>
-              <p className="type-small mt-3 text-charcoal leading-relaxed">
-                Clear communication and prompt response times ensure students receive the guidance they need before critical deadlines and examinations.
-              </p>
-            </div>
+          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: Shield,
+                title: 'Academic Integrity',
+                copy: 'Genuine learning, student authorship, and honest guidance across every tutoring, feedback, and consultation session.',
+              },
+              {
+                icon: HeartHandshake,
+                title: 'Student-Centered Focus',
+                copy: 'Every student has distinct strengths and goals. We listen carefully and tailor guidance to real circumstances.',
+              },
+              {
+                icon: Layers,
+                title: 'Clarity & Transparency',
+                copy: 'Clear scope, realistic timelines, and honest facts without exaggerated promises or invented claims.',
+              },
+              {
+                icon: MessageSquare,
+                title: 'Responsive Guidance',
+                copy: 'Accessible communication via WhatsApp, email, and online portal before key academic milestones.',
+              },
+            ].map((item) => {
+              const ValIcon = item.icon
+              return (
+                <div key={item.title} className="surface-card no-lift p-7 space-y-4">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                    <ValIcon className="size-6" aria-hidden="true" />
+                  </div>
+                  <h3 className="type-title">{item.title}</h3>
+                  <p className="type-small leading-relaxed">{item.copy}</p>
+                </div>
+              )
+            })}
           </div>
         </Container>
       </section>
 
-      {/* 5. VERIFIED CLIENT INFORMATION & EDITABLE PLACEHOLDERS */}
-      <section className="section-spacer border-t border-line bg-white" aria-labelledby="verified-info-heading">
+      {/* 5. VERIFIED OFFICIAL CHANNELS */}
+      <section className="section-spacer section-soft" aria-labelledby="verified-info-heading">
         <Container width="wide">
           <SectionHeading
-            eyebrow="Transparency & Profile"
-            title="Verified Business Information"
-            description="All information published below is verified from confirmed client details. Unconfirmed parameters remain clearly labeled as editable placeholders."
+            eyebrow="Official Channels"
+            title="Verified contact & network details"
+            description="Confirmed communication channels maintained directly by the BZ Education team."
           />
 
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="border border-line bg-ivory p-6 shadow-rest">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted">Legal Brand Name</span>
-              <p className="mt-2 font-heading text-xl font-bold text-navy">{site.name}</p>
-              <p className="mt-2 text-xs text-charcoal">Official educational guidance and academic advisory service.</p>
-            </div>
-
-            <div className="border border-line bg-ivory p-6 shadow-rest">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted">Official Tagline</span>
-              <p className="mt-2 font-heading text-xl font-bold text-navy">"{site.tagline}"</p>
-              <p className="mt-2 text-xs text-charcoal">Guiding students along clear, ethical pathways to achievement.</p>
-            </div>
-
-            <div className="border border-line bg-ivory p-6 shadow-rest">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted">Verified Social Channel</span>
-              <p className="mt-2 font-heading text-base font-semibold text-navy">
-                <a
-                  href={site.facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 underline hover:text-gold"
-                >
-                  <span>Official Facebook Channel</span>
-                  <ExternalLink className="size-3.5" aria-hidden="true" />
-                </a>
-              </p>
-              <p className="mt-2 text-xs text-charcoal">Confirmed public channel for community updates.</p>
-            </div>
-
-            <div className="border border-line bg-ivory p-6 shadow-rest">
-              <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
-                <Clock className="size-3.5 text-gold" aria-hidden="true" />
-                <span>Operating Hours</span>
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="ui-card p-6 space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                WhatsApp Advisory
               </span>
-              <p className="mt-2 font-heading text-base font-semibold text-navy">{site.officeHours}</p>
-              <p className="mt-2 text-xs text-charcoal">Standard advisory schedule for consultation appointments.</p>
+              <p className="font-heading text-lg font-bold text-[var(--text-heading)] flex items-center gap-2">
+                <Phone className="size-4 text-[#0F766E]" aria-hidden="true" />
+                {isWhatsAppContactEnabled && whatsappChatUrl ? (
+                  <a href={whatsappChatUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    {whatsappDisplayNumber}
+                  </a>
+                ) : (
+                  <span>{whatsappDisplayNumber}</span>
+                )}
+              </p>
+              <p className="text-xs text-[var(--text-muted-ui)]">Direct WhatsApp line for student inquiries.</p>
             </div>
 
-            <div className="border border-line bg-ivory p-6 shadow-rest">
-              <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
-                <MapPin className="size-3.5 text-gold" aria-hidden="true" />
-                <span>Physical Office Location</span>
-              </span>
-              <p className="mt-2 text-sm font-medium text-navy">
-                {site.address || '[Physical office address pending client confirmation]'}
-              </p>
-              <p className="mt-2 text-xs text-muted">Editable placeholder: to be updated upon client verification.</p>
-            </div>
+            {isEmailEnabled && email && mailtoUrl && (
+              <div className="ui-card p-6 space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                  Official Email
+                </span>
+                <p className="font-heading text-sm font-bold text-[var(--text-heading)] break-all flex items-center gap-2">
+                  <Mail className="size-4 text-[var(--color-blue)] dark:text-[var(--color-yellow)] shrink-0" aria-hidden="true" />
+                  <a href={mailtoUrl} className="hover:underline">
+                    {email}
+                  </a>
+                </p>
+                <p className="text-xs text-[var(--text-muted-ui)]">Written inquiries and document correspondence.</p>
+              </div>
+            )}
 
-            <div className="border border-line bg-ivory p-6 shadow-rest">
-              <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
-                <Mail className="size-3.5 text-gold" aria-hidden="true" />
-                <span>Direct Contact Lines</span>
+            {isWhatsAppCommunityEnabled && whatsappCommunityUrl && (
+              <div className="ui-card p-6 space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                  Student Community
+                </span>
+                <p className="font-heading text-base font-bold text-[var(--text-heading)] flex items-center gap-2">
+                  <WhatsAppCommunityIcon className="size-4 text-[#0F766E]" />
+                  <a href={whatsappCommunityUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    Official WhatsApp Network
+                  </a>
+                </p>
+                <p className="text-xs text-[var(--text-muted-ui)]">Deadline reminders and workshop alerts.</p>
+              </div>
+            )}
+
+            {isFacebookEnabled && facebookUrl && (
+              <div className="ui-card p-6 space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                  Facebook Page
+                </span>
+                <p className="font-heading text-base font-bold text-[var(--text-heading)] flex items-center gap-2">
+                  <FacebookIcon className="size-4 text-[#0F766E]" />
+                  <a href={facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-1">
+                    <span>BZ Education on Facebook</span>
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                </p>
+                <p className="text-xs text-[var(--text-muted-ui)]">Public notices and community announcements.</p>
+              </div>
+            )}
+
+            {isYouTubeEnabled && youtubeUrl && (
+              <div className="ui-card p-6 space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                  YouTube Channel
+                </span>
+                <p className="font-heading text-base font-bold text-[var(--text-heading)] flex items-center gap-2">
+                  <YouTubeIcon className="size-4 text-[#0F766E]" />
+                  <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-1">
+                    <span>Watch &amp; Subscribe</span>
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                </p>
+                <p className="text-xs text-[var(--text-muted-ui)]">Study guidance videos and educational talks.</p>
+              </div>
+            )}
+
+            <div className="ui-card p-6 space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                Consultation Scheduling
               </span>
-              <p className="mt-2 text-sm font-medium text-navy">
-                {site.email || site.phone || '[Telephone & email pending client confirmation]'}
+              <p className="font-heading text-base font-bold text-[var(--text-heading)] flex items-center gap-2">
+                <Clock className="size-4 text-[var(--color-blue)] dark:text-[var(--color-yellow)] shrink-0" aria-hidden="true" />
+                <span>{config.officeHours || 'By Prior Appointment'}</span>
               </p>
-              <p className="mt-2 text-xs text-muted">Current inquiries are managed through our online contact form.</p>
+              <p className="text-xs text-[var(--text-muted-ui)]">Online consultations and portal responses.</p>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* 6. CONTACT CTA */}
-      <section className="section-spacer border-t border-line bg-navy text-ivory" aria-labelledby="about-cta-heading">
-        <Container width="narrow">
-          <div className="text-center">
-            <span className="type-eyebrow text-gold">Start Your Conversation</span>
-            <h2 id="about-cta-heading" className="type-headline mt-4 text-ivory">
-              Ready to Discuss Your Educational Goals?
+      {/* 6. CLOSING CTA */}
+      <section className="section-spacer">
+        <Container width="wide">
+          <div className="hero-navy rounded-[32px] p-8 sm:p-14 text-center space-y-6">
+            <span className="inline-flex rounded-full bg-[#FFC83D]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[#FFC83D]">
+              Start Your Conversation
+            </span>
+            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-white">
+              Ready to discuss your educational goals?
             </h2>
-            <div className="mx-auto my-6 h-0.5 w-20 bg-gold" />
-            <p className="type-body mx-auto text-ivory/85 text-lg leading-relaxed">
-              Connect with our advisory desk today. We will listen to your requirements and help you determine the most effective support pathway.
+            <p className="mx-auto max-w-xl text-base text-[#F3F5F4]">
+              Connect with our advisory desk today to clarify your options and plan a structured way forward.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <Button to="/contact" variant="accent" size="lg" iconRight={ArrowRight}>
-                Contact Advisory Desk
+                Contact Us
               </Button>
-              <Button to="/services" variant="outline-white" size="lg">
-                View All Services
-              </Button>
+              {isWhatsAppContactEnabled && whatsappChatUrl && (
+                <a
+                  href={whatsappChatUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-lg bg-[#0F766E] text-white border-[#0F766E] hover:bg-[#0B5F59] font-bold"
+                >
+                  <WhatsAppIcon className="size-4" />
+                  <span>Chat on WhatsApp</span>
+                </a>
+              )}
             </div>
           </div>
         </Container>

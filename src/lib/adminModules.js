@@ -1,0 +1,33 @@
+import {
+  LayoutDashboard,
+  GraduationCap,
+  FileText,
+  CalendarCheck,
+  Presentation,
+  Users,
+  Bell,
+  Mail,
+  Briefcase,
+  Layout,
+  Image as ImageIcon,
+  Share2,
+  Globe,
+  ShieldCheck,
+} from 'lucide-react'
+
+export const ADMIN_MODULES = [
+  { id: 'overview', to: '/admin/dashboard', end: true, label: 'Overview', icon: LayoutDashboard, section: 'Core' },
+  { id: 'admissions', to: '/admin/dashboard/admissions', label: 'Admission Requests', icon: GraduationCap, section: 'Student Inquiries' },
+  { id: 'assignments', to: '/admin/dashboard/assignments', label: 'Assignment Requests', icon: FileText, section: 'Student Inquiries' },
+  { id: 'examinations', to: '/admin/dashboard/examinations', label: 'Examination Inquiries', icon: CalendarCheck, section: 'Student Inquiries' },
+  { id: 'workshops', to: '/admin/dashboard/workshops', label: 'Workshops', icon: Presentation, section: 'Academic Planning' },
+  { id: 'registrations', to: '/admin/dashboard/registrations', label: 'Workshop Registrations', icon: Users, section: 'Academic Planning' },
+  { id: 'announcements', to: '/admin/dashboard/announcements', label: 'Announcements', icon: Bell, section: 'Content Governance' },
+  { id: 'messages', to: '/admin/dashboard/messages', label: 'Contact Messages', icon: Mail, section: 'Content Governance' },
+  { id: 'services', to: '/admin/dashboard/services', label: 'Services Management', icon: Briefcase, section: 'Website Builder' },
+  { id: 'homepage', to: '/admin/dashboard/homepage', label: 'Homepage Editor', icon: Layout, section: 'Website Builder' },
+  { id: 'media', to: '/admin/dashboard/media', label: 'Media Library', icon: ImageIcon, section: 'Website Builder' },
+  { id: 'social', to: '/admin/dashboard/social', label: 'Social & Contact Settings', icon: Share2, section: 'Settings' },
+  { id: 'seo', to: '/admin/dashboard/seo', label: 'SEO Settings', icon: Globe, section: 'Settings' },
+  { id: 'profile', to: '/admin/dashboard/profile', label: 'Admin Profile', icon: ShieldCheck, section: 'Account' },
+]

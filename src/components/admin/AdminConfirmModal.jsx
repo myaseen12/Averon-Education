@@ -1,7 +1,16 @@
 import { AlertTriangle, X } from 'lucide-react'
 import { Button } from '../ui'
 
-export default function AdminConfirmModal({ isOpen, title, message, onConfirm, onCancel, confirmText = 'Delete Record' }) {
+export default function AdminConfirmModal({
+  isOpen,
+  title,
+  subtitle = 'Irreversible action',
+  message,
+  onConfirm,
+  onCancel,
+  confirmText = 'Delete Record',
+  isProcessing = false,
+}) {
   if (!isOpen) return null
 
   return (
@@ -14,12 +23,13 @@ export default function AdminConfirmModal({ isOpen, title, message, onConfirm, o
             </div>
             <div>
               <h3 className="font-heading text-lg font-bold text-navy">{title || 'Confirm Deletion'}</h3>
-              <p className="text-xs text-muted">Irreversible action</p>
+              <p className="text-xs text-muted">{subtitle}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onCancel}
+            disabled={isProcessing}
             className="text-muted hover:text-navy transition-colors p-1"
             aria-label="Close modal"
           >
@@ -32,15 +42,16 @@ export default function AdminConfirmModal({ isOpen, title, message, onConfirm, o
         </p>
 
         <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-line">
-          <Button variant="ghost" size="sm" onClick={onCancel}>
+          <Button variant="ghost" size="sm" onClick={onCancel} disabled={isProcessing}>
             Cancel
           </Button>
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-sm bg-red-600 px-4 py-2 text-xs font-semibold text-white tracking-wider uppercase hover:bg-red-700 transition-colors focus-visible:outline-2 focus-visible:outline-red-600"
+            disabled={isProcessing}
+            className="rounded-sm bg-red-600 px-4 py-2 text-xs font-semibold text-white tracking-wider uppercase hover:bg-red-700 transition-colors focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50"
           >
-            {confirmText}
+            {isProcessing ? 'Processing...' : confirmText}
           </button>
         </div>
       </div>

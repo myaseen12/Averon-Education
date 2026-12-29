@@ -1,37 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
-  CheckCircle2,
   AlertCircle,
-  FileUp,
-  Send,
   ArrowLeft,
   BookOpenCheck,
+  CheckCircle2,
   Lock,
-  Calendar,
+  Send,
+  ShieldCheck,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
-  Container,
   Button,
-  SectionHeading,
+  Checkbox,
+  Container,
+  FileInput,
   FormPanel,
   Input,
-  Textarea,
   Select,
+  Textarea,
 } from '../components/ui'
+import PageHero from '../components/ui/PageHero'
 import { WhatsAppIcon } from '../components/brand/SocialIcons'
 import { useSiteConfig } from '../context/useSiteConfig'
-import { site } from '../lib/site'
 import { isSupabaseConfigured } from '../lib/supabase'
 import {
   isValidEmail,
   isValidPhone,
-  validateAttachment,
   submitServiceInquiry,
+  validateAttachment,
 } from '../lib/inquiryService'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export default function AssignmentSupportPage() {
-  const { whatsappChatUrl, whatsappDisplayNumber, isWhatsAppContactEnabled } = useSiteConfig()
+  const { config, whatsappChatUrl, whatsappDisplayNumber, isWhatsAppContactEnabled } =
+    useSiteConfig()
+
+  usePageMeta(
+    `Assignment Learning Support | ${config.name}`,
+    'Request academic tutoring, concept explanation, structural outline feedback, and proofreading support from BZ Education.'
+  )
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -40,8 +47,11 @@ export default function AssignmentSupportPage() {
     subject: '',
     topic: '',
     deadline: '',
-    helpType: 'Tutoring',
+    helpType: 'Concept Tutoring',
+    academicLevel: 'Undergraduate',
     message: '',
+    privacyConsent: false,
+    honeypot: '',
   })
 
   const [selectedFile, setSelectedFile] = useState(null)
@@ -50,15 +60,11 @@ export default function AssignmentSupportPage() {
   const [submissionResult, setSubmissionResult] = useState(null)
   const [allowStagingTest, setAllowStagingTest] = useState(false)
 
-  useEffect(() => {
-    document.title = `Assignment Support Request | ${site.name}`
-  }, [])
-
   const handleInputChange = (e) => {
-    const { name, value } = e.target
+    const { name, value, type, checked } = e.target
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: type === 'checkbox' ? checked : value,
     }))
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: null }))
@@ -84,43 +90,27 @@ export default function AssignmentSupportPage() {
 
   const validateForm = () => {
     const newErrors = {}
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Full name is required.'
-    }
-
+    if (formData.honeypot) return false
+    if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required.'
     if (!formData.email.trim()) {
       newErrors.email = 'Email address is required.'
     } else if (!isValidEmail(formData.email)) {
       newErrors.email = 'Please provide a valid email format.'
     }
-
     if (!formData.phone.trim()) {
       newErrors.phone = 'Contact telephone is required.'
     } else if (!isValidPhone(formData.phone)) {
       newErrors.phone = 'Please provide a valid phone number (minimum 7 digits).'
     }
-
-    if (!formData.subject.trim()) {
-      newErrors.subject = 'Subject or discipline is required.'
-    }
-
-    if (!formData.topic.trim()) {
-      newErrors.topic = 'Assignment topic or module title is required.'
-    }
-
-    if (!formData.deadline) {
-      newErrors.deadline = 'Submission deadline is required.'
-    }
-
-    if (!formData.helpType) {
-      newErrors.helpType = 'Please select a help type.'
-    }
-
+    if (!formData.subject.trim()) newErrors.subject = 'Academic subject is required.'
+    if (!formData.topic.trim()) newErrors.topic = 'Assignment title or topic is required.'
+    if (!formData.deadline) newErrors.deadline = 'Target review deadline is required.'
     if (!formData.message.trim()) {
-      newErrors.message = 'Please provide details on the guidance needed or specific rubric criteria.'
+      newErrors.message = 'Please describe the tutoring or feedback focus required.'
     }
-
+    if (!formData.privacyConsent) {
+      newErrors.privacyConsent = 'You must confirm the academic integrity policy.'
+    }
     if (selectedFile) {
       const fileValidation = validateAttachment(selectedFile)
       if (!fileValidation.valid) {
@@ -134,17 +124,24 @@ export default function AssignmentSupportPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-
-    if (!validateForm()) {
-      return
-    }
+    if (!validateForm()) return
 
     setIsSubmitting(true)
+    setSubmissionResult(null)
 
     const result = await submitServiceInquiry({
       serviceType: 'assignment-support',
       prefix: 'ASG',
-      formData,
+      formData: {
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        subject: `${formData.subject} (${formData.academicLevel})`,
+        topic: formData.topic,
+        deadline: formData.deadline,
+        helpType: formData.helpType,
+        message: formData.message,
+      },
       file: selectedFile,
       allowStagingPreview: allowStagingTest,
     })
@@ -154,355 +151,345 @@ export default function AssignmentSupportPage() {
   }
 
   return (
-    <div className="section-spacer">
-      <Container width="wide">
-        {/* Back Link */}
-        <div className="mb-6">
-          <Link
-            to="/services#assignment-support"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy transition-colors hover:text-gold"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to Services Overview</span>
-          </Link>
-        </div>
+    <div>
+      <PageHero
+        eyebrow="Service Request · 02"
+        title="Assignment Learning"
+        highlight="Support."
+        description="Request focused subject tutoring, concept clarification, structural outline reviews, and proofreading within strict academic ethics."
+      />
 
-        {/* Section Heading */}
-        <SectionHeading
-          eyebrow="Service Request"
-          title="Assignment Support Request"
-          description="Request academic guidance, tutoring, concept explanations, and constructive proofreading for your coursework and research assignments."
-          size="display"
-        />
-
-        <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12">
-          {/* Main Form Column */}
-          <div className="lg:col-span-8">
-            {/* Backend Connectivity Status Alert */}
-            {!isSupabaseConfigured && (
-              <div className="mb-8 border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 shadow-rest">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="size-5 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <h4 className="font-heading font-semibold text-amber-900">
-                      Backend Storage Connection Status: Standby
-                    </h4>
-                    <p className="mt-1 text-xs leading-relaxed text-amber-900/90">
-                      Live Supabase database connection is not configured in local environment. Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in <code>.env</code> to store submissions in production.
-                    </p>
-                    <label className="mt-3 flex items-center gap-2 cursor-pointer text-xs font-semibold text-navy">
-                      <input
-                        type="checkbox"
-                        checked={allowStagingTest}
-                        onChange={(e) => setAllowStagingTest(e.target.checked)}
-                        className="check-input size-4"
-                      />
-                      <span>Enable Local Staging Test Mode (allows form testing & reference number preview)</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Submission Confirmation State */}
-            {submissionResult && submissionResult.success ? (
-              <div className="surface-card p-8 md:p-12 border-t-4 border-t-gold">
-                <div className="flex size-14 items-center justify-center rounded-sm bg-navy text-gold">
-                  <CheckCircle2 className="size-8" aria-hidden="true" />
-                </div>
-
-                <h3 className="type-headline mt-6 text-navy">
-                  Assignment Request Received
-                </h3>
-
-                <div className="mt-4 rounded-sm border border-gold bg-gold/10 p-4">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Official Reference Number:
-                  </span>
-                  <p className="font-mono text-2xl font-bold tracking-wider text-navy mt-1">
-                    {submissionResult.referenceNumber}
-                  </p>
-                </div>
-
-                {submissionResult.isStagingPreview && (
-                  <p className="mt-4 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 p-3 rounded-sm">
-                    {submissionResult.message}
-                  </p>
-                )}
-
-                <div className="mt-6 space-y-3 text-sm text-charcoal border-t border-line pt-6">
-                  <h4 className="font-heading font-semibold text-navy">Request Summary:</h4>
-                  <ul className="space-y-2 text-xs">
-                    <li className="flex items-start gap-2">
-                      <span className="text-gold font-bold">•</span>
-                      <span>Subject & Topic: <strong>{formData.subject}</strong> — {formData.topic}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-gold font-bold">•</span>
-                      <span>Selected Help Type: <strong>{formData.helpType}</strong></span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-gold font-bold">•</span>
-                      <span>Target Deadline: <strong>{formData.deadline}</strong></span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="mt-8 flex flex-wrap gap-4 pt-4 border-t border-line">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    onClick={() => {
-                      setSubmissionResult(null)
-                      setFormData({
-                        fullName: '',
-                        email: '',
-                        phone: '',
-                        subject: '',
-                        topic: '',
-                        deadline: '',
-                        helpType: 'Tutoring',
-                        message: '',
-                      })
-                      setSelectedFile(null)
-                    }}
-                  >
-                    Submit Another Request
-                  </Button>
-                  <Button to="/services" variant="secondary">
-                    View All Services
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              /* Request Form */
-              <FormPanel onSubmit={handleSubmit}>
-                <div className="border-b border-line pb-4">
-                  <h3 className="type-title text-navy">Assignment Specifications</h3>
-                  <p className="type-small text-muted">
-                    Please provide detailed criteria so our advisers can assign the appropriate subject specialist.
-                  </p>
-                </div>
-
-                {/* Submission Error Banner */}
-                {submissionResult && !submissionResult.success && (
-                  <div className="border border-red-300 bg-red-50 p-4 text-xs font-semibold text-red-900 flex items-start gap-2.5">
-                    <AlertCircle className="size-4 shrink-0 text-red-700 mt-0.5" aria-hidden="true" />
-                    <span>{submissionResult.error}</span>
-                  </div>
-                )}
-
-                <div className="form-grid">
-                  <Input
-                    label="Full Name"
-                    name="fullName"
-                    placeholder="e.g. Eleanor Vance"
-                    required
-                    value={formData.fullName}
-                    onChange={handleInputChange}
-                    error={errors.fullName}
-                    disabled={isSubmitting}
-                  />
-
-                  <Input
-                    label="Email Address"
-                    name="email"
-                    type="email"
-                    placeholder="e.g. eleanor@example.com"
-                    required
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    error={errors.email}
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                <div className="form-grid">
-                  <Input
-                    label="Contact Telephone"
-                    name="phone"
-                    type="tel"
-                    placeholder="e.g. +44 20 7946 0991"
-                    required
-                    value={formData.phone}
-                    onChange={handleInputChange}
-                    error={errors.phone}
-                    disabled={isSubmitting}
-                  />
-
-                  <Input
-                    label="Subject / Academic Discipline"
-                    name="subject"
-                    placeholder="e.g. Corporate Law / Macroeconomics"
-                    required
-                    value={formData.subject}
-                    onChange={handleInputChange}
-                    error={errors.subject}
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                <div className="form-grid">
-                  <Input
-                    label="Assignment Topic or Module Title"
-                    name="topic"
-                    placeholder="e.g. Contractual Remedies in Common Law"
-                    required
-                    value={formData.topic}
-                    onChange={handleInputChange}
-                    error={errors.topic}
-                    disabled={isSubmitting}
-                  />
-
-                  <Input
-                    label="Target Submission Deadline"
-                    name="deadline"
-                    type="date"
-                    required
-                    value={formData.deadline}
-                    onChange={handleInputChange}
-                    error={errors.deadline}
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                {/* Help Type Selection */}
-                <Select
-                  label="Help Type Required"
-                  name="helpType"
-                  value={formData.helpType}
-                  onChange={handleInputChange}
-                  required
-                  error={errors.helpType}
-                  disabled={isSubmitting}
-                  options={[
-                    { value: 'Tutoring', label: 'Tutoring (Individual concept discussions & understanding)' },
-                    { value: 'Feedback', label: 'Feedback (Critical review of draft structure & arguments)' },
-                    { value: 'Proofreading', label: 'Proofreading (Grammar, academic tone, syntax & citations)' },
-                    { value: 'Concept Explanation', label: 'Concept Explanation (Detailed breakdown of theories/models)' },
-                  ]}
-                  placeholder=""
-                  hint="Select the specific mode of guidance you require."
-                />
-
-                <Textarea
-                  label="Inquiry Message & Assignment Brief"
-                  name="message"
-                  placeholder="Detail your assignment objectives, word count guidelines, specific challenges faced, and what you would like the adviser to focus on..."
-                  rows={5}
-                  required
-                  value={formData.message}
-                  onChange={handleInputChange}
-                  error={errors.message}
-                  disabled={isSubmitting}
-                />
-
-                {/* Optional Attachment with Safe File Restrictions */}
-                <div className="border border-line bg-ivory/50 p-5 rounded-sm">
-                  <label htmlFor="assignment-file" className="field-label">
-                    <span className="flex items-center gap-1.5 font-semibold text-navy">
-                      <FileUp className="size-4 text-gold" aria-hidden="true" />
-                      <span>Optional Attachment (Draft, Brief, Rubric)</span>
-                    </span>
-                    <span className="text-xs text-muted font-normal">Max 10MB</span>
-                  </label>
-
-                  <input
-                    id="assignment-file"
-                    type="file"
-                    accept=".pdf,.docx,.doc,.txt,.rtf"
-                    onChange={handleFileChange}
-                    disabled={isSubmitting}
-                    className="mt-2 block w-full text-xs text-charcoal file:mr-4 file:py-2 file:px-4 file:rounded-sm file:border file:border-navy file:text-xs file:font-semibold file:bg-navy file:text-ivory hover:file:bg-navy/90 file:cursor-pointer cursor-pointer"
-                  />
-
-                  <p className="mt-2 text-xs text-muted flex items-center gap-1">
-                    <Lock className="size-3 text-gold shrink-0" aria-hidden="true" />
-                    <span>Safe file formats accepted: PDF, Word (.docx, .doc), Plain Text (.txt), and RTF (.rtf).</span>
-                  </p>
-
-                  {errors.file && (
-                    <p className="mt-2 text-xs font-semibold text-red-700" role="alert">
-                      {errors.file}
-                    </p>
-                  )}
-                  {selectedFile && !errors.file && (
-                    <p className="mt-2 text-xs font-medium text-emerald-800">
-                      Selected file: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(0)} KB)
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-4 pt-4 border-t border-line">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    iconRight={Send}
-                    loading={isSubmitting}
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    Submit Assignment Support Request
-                  </Button>
-                </div>
-              </FormPanel>
-            )}
+      <section className="section-spacer">
+        <Container width="wide">
+          <div className="mb-8">
+            <Link
+              to="/services#assignment-support"
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-[var(--color-blue)] dark:text-[var(--color-yellow)] hover:underline"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              <span>Back to Services Overview</span>
+            </Link>
           </div>
 
-          {/* Right Sidebar: Academic Integrity Policy */}
-          <div className="space-y-6 lg:col-span-4">
-            <div className="border border-line bg-white p-6 shadow-rest">
-              <div className="flex items-center gap-2.5">
-                <BookOpenCheck className="size-5 text-gold" aria-hidden="true" />
-                <h4 className="font-heading text-sm font-bold text-navy uppercase tracking-wider">
-                  Academic Ethics Standard
-                </h4>
+          <div className="mb-8 rounded-[24px] border border-[var(--color-yellow)]/45 bg-[var(--color-yellow-soft)] p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <BookOpenCheck className="size-5 shrink-0 text-[var(--text-heading)] mt-0.5" aria-hidden="true" />
+              <div>
+                <h2 className="font-heading text-sm font-bold text-[var(--text-heading)]">
+                  Academic Integrity &amp; Learning Support Policy
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-body)]">
+                  BZ Education supports students through tutoring, proofreading, constructive feedback, and concept explanation. <strong>We do not write, rewrite, or complete coursework on behalf of students.</strong>
+                </p>
               </div>
+            </div>
+          </div>
 
-              <p className="mt-3 text-xs text-charcoal leading-relaxed">
-                BZ Education provides legitimate academic tutoring, structural review, feedback, and concept explanation. We strictly support student authorship: we do not complete, write, or ghostwrite assessments on behalf of candidates.
-              </p>
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-8 space-y-6">
+              {!isSupabaseConfigured && (
+                <div className="rounded-[24px] border border-amber-400/40 bg-amber-500/10 p-5 text-sm">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="size-5 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <h3 className="font-heading text-sm font-bold text-[var(--text-heading)]">
+                        Backend Storage Connection Status: Standby
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted-ui)]">
+                        Live Supabase credentials are not detected locally. Enable Local Staging Test Mode to preview validation and reference confirmation.
+                      </p>
+                      <label className="mt-3 inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer text-xs font-semibold text-[var(--text-heading)]">
+                        <input
+                          type="checkbox"
+                          checked={allowStagingTest}
+                          onChange={(e) => setAllowStagingTest(e.target.checked)}
+                          className="check-input"
+                        />
+                        <span>Enable Local Staging Test Mode</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {submissionResult && submissionResult.success ? (
+                <div className="ui-panel p-8 sm:p-10 space-y-6">
+                  <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                    <CheckCircle2 className="size-8" aria-hidden="true" />
+                  </div>
+                  <h2 className="type-headline">Learning Support Request Received</h2>
+                  <div className="rounded-2xl border border-[var(--color-yellow)]/45 bg-[var(--color-yellow-soft)] p-5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                      Official Reference Number
+                    </span>
+                    <p className="font-mono text-2xl font-bold text-[var(--text-heading)] mt-1">
+                      {submissionResult.referenceNumber}
+                    </p>
+                  </div>
+                  {submissionResult.isStagingPreview && (
+                    <p className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs font-medium">
+                      {submissionResult.message}
+                    </p>
+                  )}
+                  <div className="space-y-2 border-t border-[var(--border-subtle)] pt-5 text-sm text-[var(--text-body)]">
+                    <p>• Subject &amp; topic: <strong>{formData.subject}</strong> — {formData.topic}</p>
+                    <p>• Requested support: <strong>{formData.helpType}</strong></p>
+                    <p>• Reply address: <strong>{formData.email}</strong></p>
+                  </div>
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => {
+                        setSubmissionResult(null)
+                        setFormData({
+                          fullName: '',
+                          email: '',
+                          phone: '',
+                          subject: '',
+                          topic: '',
+                          deadline: '',
+                          helpType: 'Concept Tutoring',
+                          academicLevel: 'Undergraduate',
+                          message: '',
+                          privacyConsent: false,
+                          honeypot: '',
+                        })
+                        setSelectedFile(null)
+                      }}
+                    >
+                      Submit Another Request
+                    </Button>
+                    <Button to="/services" variant="secondary">
+                      View All Services
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <FormPanel onSubmit={handleSubmit} noValidate>
+                  <div className="border-b border-[var(--border-subtle)] pb-4">
+                    <h2 className="type-title">Assignment &amp; Coursework Details</h2>
+                    <p className="type-small mt-1">Fields marked with * are required.</p>
+                  </div>
+
+                  {submissionResult && !submissionResult.success && (
+                    <div
+                      role="alert"
+                      className="rounded-2xl border border-red-500/35 bg-red-500/10 p-4 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2.5"
+                    >
+                      <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{submissionResult.error}</span>
+                    </div>
+                  )}
+
+                  <input
+                    type="text"
+                    name="honeypot"
+                    value={formData.honeypot}
+                    onChange={handleInputChange}
+                    className="sr-only"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                  />
+
+                  <div className="form-grid">
+                    <Input
+                      label="Full Name"
+                      name="fullName"
+                      placeholder="e.g. Maya Al-Mansoor"
+                      required
+                      value={formData.fullName}
+                      onChange={handleInputChange}
+                      error={errors.fullName}
+                      disabled={isSubmitting}
+                    />
+                    <Input
+                      label="Email Address"
+                      name="email"
+                      type="email"
+                      placeholder="e.g. maya@example.com"
+                      required
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      error={errors.email}
+                      disabled={isSubmitting}
+                    />
+                  </div>
+
+                  <div className="form-grid">
+                    <Input
+                      label="Contact Telephone"
+                      name="phone"
+                      type="tel"
+                      placeholder="e.g. 03459364951 / +92 345 9364951"
+                      required
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      error={errors.phone}
+                      disabled={isSubmitting}
+                    />
+                    <Select
+                      label="Academic Level"
+                      name="academicLevel"
+                      value={formData.academicLevel}
+                      onChange={handleInputChange}
+                      options={[
+                        { value: 'Undergraduate', label: 'Undergraduate (Year 1 – 3)' },
+                        { value: 'Postgraduate', label: 'Postgraduate (Master’s / MSc / MA)' },
+                        { value: 'Doctoral', label: 'Doctoral (PhD Candidate)' },
+                        { value: 'Pre-University', label: 'Pre-University / Foundation' },
+                      ]}
+                      required
+                      disabled={isSubmitting}
+                    />
+                  </div>
+
+                  <div className="form-grid">
+                    <Input
+                      label="Academic Subject / Discipline"
+                      name="subject"
+                      placeholder="e.g. Economics, Law, Engineering"
+                      required
+                      value={formData.subject}
+                      onChange={handleInputChange}
+                      error={errors.subject}
+                      disabled={isSubmitting}
+                    />
+                    <Select
+                      label="Primary Support Focus"
+                      name="helpType"
+                      value={formData.helpType}
+                      onChange={handleInputChange}
+                      options={[
+                        { value: 'Concept Tutoring', label: 'Concept Explanation & Subject Tutoring' },
+                        { value: 'Structural Outline Review', label: 'Structural Outline & Argument Review' },
+                        { value: 'Proofreading & Clarity', label: 'Academic Proofreading (Grammar & Flow)' },
+                        { value: 'Referencing & Citation', label: 'Referencing & Citation Guidance' },
+                        { value: 'Rubric Diagnostic', label: 'Assessment Rubric Diagnostic' },
+                      ]}
+                      required
+                      disabled={isSubmitting}
+                    />
+                  </div>
+
+                  <div className="form-grid">
+                    <Input
+                      label="Assignment Title / Topic"
+                      name="topic"
+                      placeholder="e.g. Fiscal Policy Literature Review"
+                      required
+                      value={formData.topic}
+                      onChange={handleInputChange}
+                      error={errors.topic}
+                      disabled={isSubmitting}
+                    />
+                    <Input
+                      label="Target Submission Deadline"
+                      name="deadline"
+                      type="date"
+                      required
+                      value={formData.deadline}
+                      onChange={handleInputChange}
+                      error={errors.deadline}
+                      disabled={isSubmitting}
+                    />
+                  </div>
+
+                  <Textarea
+                    label="Learning Guidance Needs"
+                    name="message"
+                    placeholder="Describe where you need tutoring, feedback, structure review, or proofreading..."
+                    rows={5}
+                    required
+                    value={formData.message}
+                    onChange={handleInputChange}
+                    error={errors.message}
+                    disabled={isSubmitting}
+                  />
+
+                  <FileInput
+                    label="Assignment Prompt, Rubric, or Draft (Optional)"
+                    name="file"
+                    accept=".pdf,.docx,.doc,.txt,.rtf,.png,.jpg,.jpeg"
+                    hint="PDF, Word, or image up to 10 MB."
+                    onChange={handleFileChange}
+                    error={errors.file}
+                    disabled={isSubmitting}
+                  />
+
+                  <div className="border-t border-[var(--border-subtle)] pt-3">
+                    <Checkbox
+                      label="I understand that BZ Education provides tutoring, proofreading, and learning guidance, and strictly upholds student authorship."
+                      name="privacyConsent"
+                      checked={formData.privacyConsent}
+                      onChange={handleInputChange}
+                      error={errors.privacyConsent}
+                      disabled={isSubmitting}
+                      required
+                    />
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="lg"
+                      loading={isSubmitting}
+                      iconRight={Send}
+                    >
+                      Submit Learning Support Request
+                    </Button>
+                    <span className="text-xs text-[var(--text-muted-ui)] flex items-center gap-1.5">
+                      <Lock className="size-3.5 text-[var(--color-blue)] dark:text-[var(--color-yellow)]" aria-hidden="true" />
+                      <span>Confidential student inquiry</span>
+                    </span>
+                  </div>
+                </FormPanel>
+              )}
             </div>
 
-            {isWhatsAppContactEnabled && whatsappChatUrl && (
-              <div className="border border-line bg-white p-6 shadow-rest space-y-2">
-                <span className="type-eyebrow text-[#25D366]">Urgent Deadlines</span>
-                <h4 className="font-heading text-sm font-bold text-navy">
-                  Time-Sensitive Assignment Inquiry?
-                </h4>
-                <p className="text-xs text-muted leading-relaxed">
-                  Message our academic support desk on WhatsApp for prompt scheduling and immediate tutor allocation.
-                </p>
-                <div className="pt-2">
+            <div className="lg:col-span-4 space-y-6">
+              <div className="ui-panel p-6 sm:p-7 space-y-4">
+                <span className="type-eyebrow">Ethical Standards</span>
+                <h2 className="type-title">What Our Tutors Provide</h2>
+                <ul className="space-y-3 text-xs leading-relaxed text-[var(--text-body)]">
+                  {[
+                    'Individualized concept explanation and analytical feedback.',
+                    'Feedback on clarity, grammar, flow, and academic style.',
+                    'Referencing and source attribution guidance.',
+                    'Rubric alignment reviews to guide independent revision.',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <ShieldCheck className="size-4 shrink-0 text-[var(--color-blue)] dark:text-[var(--color-yellow)] mt-0.5" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {isWhatsAppContactEnabled && whatsappChatUrl && (
+                <div className="ui-card-soft p-6 space-y-3">
+                  <span className="type-eyebrow">Direct Channel</span>
+                  <h3 className="type-title">Deadline Inquiries</h3>
+                  <p className="type-small">
+                    Approaching a review deadline? Reach our advisory desk directly via WhatsApp.
+                  </p>
                   <a
                     href={whatsappChatUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-xs font-semibold text-navy hover:text-[#25D366] transition-colors"
+                    className="btn btn-sm bg-[#0F766E] text-white border-[#0F766E] hover:bg-[#0B5F59] font-bold w-full"
                   >
-                    <WhatsAppIcon className="size-4 text-[#25D366]" />
-                    <span>Chat on WhatsApp ({whatsappDisplayNumber})</span>
+                    <WhatsAppIcon className="size-4" />
+                    <span>Chat ({whatsappDisplayNumber})</span>
                   </a>
                 </div>
-              </div>
-            )}
-
-            <div className="border border-line bg-white p-6 shadow-rest">
-              <div className="flex items-center gap-2.5">
-                <Calendar className="size-5 text-gold" aria-hidden="true" />
-                <h4 className="font-heading text-sm font-bold text-navy uppercase tracking-wider">
-                  Turnaround Expectations
-                </h4>
-              </div>
-
-              <p className="mt-3 text-xs text-charcoal leading-relaxed">
-                Requests are reviewed during standard working hours. We recommend submitting support requests at least 5 business days prior to your official institution deadline.
-              </p>
+              )}
             </div>
           </div>
-        </div>
-      </Container>
+        </Container>
+      </section>
     </div>
   )
 }

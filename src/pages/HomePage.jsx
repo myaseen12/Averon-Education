@@ -1,37 +1,164 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowRight,
-  Calendar,
-  Clock,
-  MapPin,
-  BookOpen,
+  ArrowUpRight,
   Bell,
-  Shield,
-  Layers,
+  BookOpen,
+  BookOpenCheck,
+  Calendar,
+  CalendarCheck2,
+  ChevronDown,
+  Clock,
+  Compass,
+  FileText,
+  GraduationCap,
   HeartHandshake,
-  MessageSquare,
-  ExternalLink,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Presentation,
+  ShieldCheck,
+  Sparkles,
+  Target,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Button, Container, SectionHeading } from '../components/ui'
+import ContactInquiryForm from '../components/ui/ContactInquiryForm'
 import {
-  Container,
-  Button,
-  SectionHeading,
-  AnnouncementCard,
-  MediaFrame,
-} from '../components/ui'
-import { WhatsAppIcon, WhatsAppCommunityIcon } from '../components/brand/SocialIcons'
+  FacebookIcon,
+  WhatsAppCommunityIcon,
+  WhatsAppIcon,
+  YouTubeIcon,
+} from '../components/brand/SocialIcons'
 import { useSiteConfig } from '../context/useSiteConfig'
 import {
-  verifiedServices,
-  howItWorksSteps,
-  publishedWorkshops,
   publishedAnnouncements,
+  publishedWorkshops,
+  verifiedServices,
 } from '../lib/data'
+import { buildWhatsAppChatUrl } from '../lib/site'
 import {
-  fetchPublishedWorkshops,
   fetchPublishedAnnouncements,
+  fetchPublishedWorkshops,
 } from '../lib/supabaseService'
+import { usePageMeta } from '../lib/usePageMeta'
+
+const HELP_OPTIONS = [
+  {
+    id: 'admission',
+    label: 'Admission',
+    title: 'Admission Guidance & Registration Support',
+    description:
+      'Get clarity on entry criteria, document checklists, deadlines, and structured application guidance.',
+    whatsappMessage:
+      'Assalam-o-Alaikum BZ Education, I need help with Admission guidance and registration requirements.',
+    route: '/services/admission-assistance',
+  },
+  {
+    id: 'studies',
+    label: 'Studies',
+    title: 'Personalized Study Planning & Mentorship',
+    description:
+      'Build a structured study roadmap, clarify foundational concepts, and stay consistent with exam readiness.',
+    whatsappMessage:
+      'Assalam-o-Alaikum BZ Education, I would like guidance on study planning and academic mentorship.',
+    route: '/services#student-support',
+  },
+  {
+    id: 'assignment',
+    label: 'Assignment',
+    title: 'Assignment Structure, Feedback & Proofreading',
+    description:
+      'Receive tutoring, concept explanation, citation checks, and structural feedback that preserves academic integrity.',
+    whatsappMessage:
+      'Assalam-o-Alaikum BZ Education, I need Assignment support (tutoring, proofreading, or concept guidance).',
+    route: '/services/assignment-support',
+  },
+  {
+    id: 'workshop',
+    label: 'Workshop',
+    title: 'Interactive Academic Workshops & Seminars',
+    description:
+      'Explore scheduled academic workshops on application essays, research methodology, and study readiness.',
+    whatsappMessage:
+      'Assalam-o-Alaikum BZ Education, I would like information about upcoming Workshops and seat registration.',
+    route: '/workshops',
+  },
+]
+
+const JOURNEY_STEPS = [
+  {
+    number: '01',
+    title: 'Message us',
+    description:
+      'Reach out on WhatsApp or via our consultation form with your current study stage and questions.',
+    icon: MessageCircle,
+  },
+  {
+    number: '02',
+    title: 'Get a plan',
+    description:
+      'Review prerequisites, timelines, and support options together to map an organized path forward.',
+    icon: Compass,
+  },
+  {
+    number: '03',
+    title: 'Learn',
+    description:
+      'Build confidence through structured tutoring, document reviews, workshops, and clear academic guidance.',
+    icon: BookOpenCheck,
+  },
+  {
+    number: '04',
+    title: 'Achieve',
+    description:
+      'Submit complete applications, present stronger coursework, and approach assessments with clarity.',
+    icon: Target,
+  },
+]
+
+const SERVICE_ICONS = {
+  'admission-assistance': GraduationCap,
+  'assignment-support': BookOpenCheck,
+  'examination-arrangements': CalendarCheck2,
+  'workshops-events': Presentation,
+  'student-support': HeartHandshake,
+}
+
+const SERVICE_ROUTES = {
+  'admission-assistance': '/services/admission-assistance',
+  'assignment-support': '/services/assignment-support',
+  'examination-arrangements': '/services/examination-arrangements',
+  'workshops-events': '/workshops',
+  'student-support': '/services#student-support',
+}
+
+const FALLBACK_FAQS = [
+  {
+    id: 'faq-1',
+    question: 'What types of academic guidance does BZ Education provide?',
+    answer:
+      'BZ Education provides structured educational support across admissions assistance, assignment tutoring and proofreading, examination coordination, interactive academic workshops, and ongoing student guidance.',
+  },
+  {
+    id: 'faq-2',
+    question: 'How do I schedule an initial consultation or submit an inquiry?',
+    answer:
+      'You can message us directly on WhatsApp, email bakhtzada.6451@gmail.com, or complete the contact form directly below. Our advisory team reviews your goals and responds with practical next steps.',
+  },
+  {
+    id: 'faq-3',
+    question: 'Are workshops conducted online or in person?',
+    answer:
+      'We organize online virtual workshops as well as scheduled in-person sessions when announced. Each workshop listing displays the format, date, time, and registration details.',
+  },
+  {
+    id: 'faq-4',
+    question: 'What should I prepare when requesting admission or study support?',
+    answer:
+      'Sharing your current qualification level, intended field or course, and target deadlines helps our advisers provide relevant guidance right away.',
+  },
+]
 
 export default function HomePage() {
   const {
@@ -40,17 +167,43 @@ export default function HomePage() {
     whatsappDisplayNumber,
     whatsappCommunityUrl,
     facebookUrl,
+    youtubeUrl,
+    email,
+    mailtoUrl,
     isWhatsAppContactEnabled,
     isWhatsAppCommunityEnabled,
+    isFacebookEnabled,
+    isYouTubeEnabled,
+    isEmailEnabled,
   } = useSiteConfig()
 
-  // State for active workshops and announcements (loads from Supabase if connected)
+  usePageMeta(
+    `${config.name} | ${config.tagline || 'Your Pathway to Achievement.'}`,
+    config.heroSubheading ||
+      'Structured educational guidance, admission assistance, assignment tutoring, examination coordination, and academic workshops at BZ Education.'
+  )
+
+  const [selectedHelpId, setSelectedHelpId] = useState('admission')
+  const selectedHelp =
+    HELP_OPTIONS.find((opt) => opt.id === selectedHelpId) || HELP_OPTIONS[0]
+
+  const topicWhatsAppHref = isWhatsAppContactEnabled
+    ? buildWhatsAppChatUrl(
+        config.whatsappNumber,
+        selectedHelp.whatsappMessage,
+        config.whatsappCountryCode
+      )
+    : ''
+
   const [activeWorkshops, setActiveWorkshops] = useState(
     publishedWorkshops.filter((w) => w.isPublished)
   )
   const [activeAnnouncements, setActiveAnnouncements] = useState(
     publishedAnnouncements.filter((a) => a.isPublished)
   )
+
+  const activeFaqs = config.faqs && config.faqs.length > 0 ? config.faqs : FALLBACK_FAQS
+  const [expandedFaq, setExpandedFaq] = useState(() => activeFaqs[0]?.id || 'faq-1')
 
   useEffect(() => {
     let isMounted = true
@@ -70,499 +223,722 @@ export default function HomePage() {
     }
   }, [])
 
-  useEffect(() => {
-    document.title = `${config.name} | ${config.tagline}`
-  }, [config])
-
   return (
     <div>
-      {/* 2. HERO SECTION */}
-      <section className="section-spacer pt-12 md:pt-20" aria-labelledby="hero-heading">
-        <Container width="wide">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="max-w-2xl lg:col-span-7">
-              <div className="rise-in">
-                <span className="type-eyebrow">{config.name}</span>
+      {/* 2. NAVY HERO WITH CONCENTRIC RINGS & INTERACTIVE HELP CARD */}
+      <section
+        className="hero-navy py-16 sm:py-20 lg:py-24"
+        aria-labelledby="hero-heading"
+      >
+        <div className="hero-rings" aria-hidden="true">
+          <span className="hero-ring hero-ring-1" />
+          <span className="hero-ring hero-ring-2" />
+          <span className="hero-ring hero-ring-3" />
+          <span className="hero-ring hero-ring-4" />
+        </div>
+
+        <Container width="wide" className="relative z-10">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            {/* Hero Copy */}
+            <div className="rise-in lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold text-[#FFC83D] backdrop-blur-xs">
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                <span>{config.name} · Academic Guidance &amp; Student Support</span>
               </div>
 
               <h1
                 id="hero-heading"
-                className="rise-in type-display mt-6 font-heading font-bold text-navy"
+                className="font-heading text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-tight text-white leading-[1.06]"
               >
-                Your Pathway to Achievement.
+                Your pathway to{' '}
+                <span className="text-[#FFC83D]">achievement.</span>
               </h1>
 
-              <div className="rise-in mt-6 h-0.5 w-24 bg-gold" />
-
-              <p className="rise-in type-body mt-6 text-lg leading-relaxed text-charcoal">
-                Explore educational support, academic guidance and opportunities designed to help you move forward.
+              <p className="text-base sm:text-lg leading-relaxed text-[#F3F5F4] max-w-2xl">
+                {config.heroSubheading ||
+                  'Explore structured educational support, comprehensive admissions advisory, assignment preparation, and academic workshops designed to help ambitious scholars move forward with confidence.'}
               </p>
 
-              <div className="rise-in mt-10 flex flex-wrap items-center gap-4">
-                <Button to="/services" variant="primary" size="lg" iconRight={ArrowRight}>
-                  Explore Services
+              <div className="button-row pt-2">
+                <Button to="/services" variant="accent" size="lg" iconRight={ArrowRight}>
+                  {config.heroPrimaryCta || 'Explore Services'}
                 </Button>
-                <Button to="/contact" variant="secondary" size="lg">
-                  Contact Us
+                <Button
+                  href="#home-contact"
+                  variant="outline-white"
+                  size="lg"
+                >
+                  {config.heroSecondaryCta || 'Request Consultation'}
                 </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 text-xs text-[#D5E4E0]">
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-[#FFC83D]" aria-hidden="true" />
+                  <span>Ethical Academic Guidance</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <GraduationCap className="size-4 text-[#FFC83D]" aria-hidden="true" />
+                  <span>Admissions &amp; Study Mentorship</span>
+                </span>
                 {isWhatsAppCommunityEnabled && whatsappCommunityUrl && (
                   <a
                     href={whatsappCommunityUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-sm border border-[#25D366]/40 bg-white px-5 py-3 text-sm font-semibold text-navy transition-all duration-200 hover:border-[#25D366] hover:bg-[#25D366]/10 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                    title="Join our verified WhatsApp community"
+                    className="inline-flex items-center gap-1.5 text-[#F3F5F4] hover:text-[#5FD0C0] transition-colors underline underline-offset-4"
                   >
-                    <WhatsAppCommunityIcon className="size-4 text-[#25D366]" />
-                    <span>Join Community</span>
+                    <WhatsAppCommunityIcon className="size-3.5 text-[#5FD0C0]" />
+                    <span>Join WhatsApp Community</span>
                   </a>
                 )}
               </div>
             </div>
 
-            {/* Premium Education Photograph */}
+            {/* Interactive "What do you need help with?" Card */}
             <div className="rise-in lg:col-span-5">
-              <div className="overflow-hidden border border-line bg-white p-2.5 shadow-raise">
-                <MediaFrame
-                  src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80"
-                  alt="Students engaged in collaborative academic study"
-                  aspectRatio="landscape"
-                  fallbackText="BZ Education Academic Guidance"
-                />
-              </div>
-            </div>
-          </div>
-        </Container>
-      </section>
+              <div className="rounded-[32px] border border-white/15 bg-[#20262A]/95 p-6 sm:p-8 text-[#F3F5F4] shadow-2xl backdrop-blur-md">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#FFC83D]">
+                    Quick Guidance Finder
+                  </span>
+                  <span className="rounded-full bg-[#0F766E]/35 px-3 py-1 text-[11px] font-semibold text-[#F3F5F4]">
+                    Instant Support
+                  </span>
+                </div>
 
-      {/* 3. ABOUT INTRODUCTION */}
-      <section className="section-spacer border-t border-line bg-white" aria-labelledby="about-intro-heading">
-        <Container width="wide">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-5">
-              <div className="border border-line bg-ivory p-8 shadow-rest">
-                <span className="type-eyebrow">Institutional Overview</span>
-                <h3 className="type-title mt-3 text-navy">{config.name}</h3>
-                <p className="type-small mt-3 text-charcoal leading-relaxed">
-                  Dedicated to structured academic support, personalized mentorship, and transparent educational pathways.
-                </p>
+                <h2 className="help-finder-title mt-3 font-heading text-xl sm:text-2xl font-bold">
+                  What do you need help with?
+                </h2>
 
-                <div className="mt-6 border-t border-line pt-4 space-y-3 text-xs text-charcoal">
-                  <div>
-                    <span className="font-semibold text-navy">Tagline: </span>
-                    <span>"{config.tagline}"</span>
-                  </div>
-                  <div>
-                    <span className="font-semibold text-navy">Operating Status: </span>
-                    <span className="text-emerald-700 font-medium">Active Public Service</span>
-                  </div>
-                  <div>
-                    <span className="font-semibold text-navy">Direct Consultation: </span>
-                    <span>Available via online inquiry form & WhatsApp</span>
-                  </div>
-                  {facebookUrl && (
-                    <div>
-                      <span className="font-semibold text-navy">Verified Channel: </span>
-                      <a
-                        href={facebookUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-navy underline hover:text-gold"
+                {/* 4 Topic Pills */}
+                <div
+                  className="mt-5 grid grid-cols-2 gap-2.5"
+                  role="group"
+                  aria-label="Select topic you need help with"
+                >
+                  {HELP_OPTIONS.map((option) => {
+                    const isSelected = option.id === selectedHelpId
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSelectedHelpId(option.id)}
+                        aria-pressed={isSelected}
+                        className={`min-h-[44px] rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-200 cursor-pointer border ${
+                          isSelected
+                            ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-md'
+                            : 'bg-white/6 text-[#F3F5F4] border-white/15 hover:bg-white/12 hover:border-white/30'
+                        }`}
                       >
-                        Official Facebook Page
-                      </a>
-                    </div>
+                        {option.label}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Dynamic Preview Panel */}
+                <div
+                  className="mt-5 rounded-[24px] border border-white/10 bg-[#161A1D]/75 p-5 space-y-2.5"
+                  aria-live="polite"
+                >
+                  <h3 className="font-heading text-base font-bold text-white">
+                    {selectedHelp.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#D5E4E0]">
+                    {selectedHelp.description}
+                  </p>
+                  <p className="text-[11px] text-[#FFC83D]/90 pt-1">
+                    Pre-filled WhatsApp topic: &ldquo;{selectedHelp.label}&rdquo;
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-col sm:flex-row gap-3">
+                  {topicWhatsAppHref ? (
+                    <a
+                      href={topicWhatsAppHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-md flex-1 bg-[#0F766E] text-white hover:bg-[#0B5F59] border-[#0F766E] font-bold"
+                    >
+                      <WhatsAppIcon className="size-4" />
+                      <span>Continue on WhatsApp</span>
+                      <ArrowUpRight className="size-4" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Button
+                      to="/contact"
+                      variant="accent"
+                      size="md"
+                      fullWidth
+                      iconRight={ArrowRight}
+                    >
+                      Request Guidance
+                    </Button>
                   )}
+
+                  <Link
+                    to={selectedHelp.route}
+                    className="btn btn-md btn-outline-white sm:w-auto"
+                  >
+                    <span>Details</span>
+                  </Link>
                 </div>
               </div>
             </div>
+          </div>
+        </Container>
+      </section>
 
-            <div className="lg:col-span-7">
+      {/* 3. ABOUT SECTION */}
+      <section className="section-spacer" aria-labelledby="about-heading">
+        <Container width="wide">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+            <div className="lg:col-span-6 space-y-6">
               <SectionHeading
                 eyebrow="About BZ Education"
-                title="Dedicated Academic Guidance Built on Integrity"
-                description={`${config.name} is an educational support and academic advisory service founded to assist learners in navigating selective admissions, assignment preparation, and assessment arrangements with confidence.`}
+                title="Guidance that stays with you, not just advice."
+                description={
+                  config.aboutDescription ||
+                  'BZ Education is an educational support and academic advisory service founded to assist learners in navigating selective admissions, assignment preparation, and assessment arrangements with confidence.'
+                }
               />
 
-              <div className="mt-6 space-y-4 text-charcoal">
-                <p className="type-body">
-                  We believe educational advancement requires both strategic clarity and thoughtful individual attention. Whether assisting an applicant with university entry criteria or helping a student structure critical academic assignments, our guidance emphasizes genuine understanding and disciplined preparation.
-                </p>
-                <p className="type-body text-muted text-sm">
-                  <em>Note: Physical office address and direct telephone lines will be updated upon final client confirmation. Current consultations are arranged directly through our official inquiry portal.</em>
-                </p>
+              <p className="type-body text-[var(--text-body)]">
+                {config.aboutMission ||
+                  'We believe educational advancement requires both strategic clarity and thoughtful individual attention. Our guidance emphasizes genuine understanding and disciplined preparation.'}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="ui-card-soft p-5 space-y-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                    Individual Focus
+                  </span>
+                  <p className="text-sm font-semibold text-[var(--text-heading)]">
+                    Tailored academic roadmaps built around your real goals.
+                  </p>
+                </div>
+                <div className="ui-card-soft p-5 space-y-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                    Direct Access
+                  </span>
+                  <p className="text-sm font-semibold text-[var(--text-heading)]">
+                    Reach our advisory desk via portal, Gmail, or WhatsApp.
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="button-row pt-2">
                 <Button to="/about" variant="primary" iconRight={ArrowRight}>
-                  Read More About Us
+                  Learn About Our Approach
                 </Button>
-                <Button to="/contact" variant="ghost">
-                  Inquire Directly
+                <Button to="/contact" variant="secondary">
+                  Speak With an Adviser
                 </Button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="ui-panel overflow-hidden p-3">
+                <div className="relative overflow-hidden rounded-[24px] aspect-[16/11] bg-[#1F2933]">
+                  <img
+                    src={
+                      config.aboutImageUrl ||
+                      'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80'
+                    }
+                    alt="University campus and students advancing their academic pathway"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs text-[var(--text-muted-ui)]">
+                  <span className="font-semibold text-[var(--text-heading)]">
+                    {config.name} · Academic Support &amp; Advisory
+                  </span>
+                  <span>Structured mentorship without shortcuts</span>
+                </div>
               </div>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* 4. OUR SERVICES */}
-      <section id="services" className="section-spacer border-t border-line" aria-labelledby="services-heading">
+      {/* 4. SERVICES IN AN ASYMMETRIC CARD GRID WITH ICONS */}
+      <section className="section-spacer section-soft" aria-labelledby="services-heading">
         <Container width="wide">
           <SectionHeading
             eyebrow="Our Educational Services"
-            title="Comprehensive Support Throughout Your Studies"
-            description="Explore our five core areas of educational assistance designed to support candidates at every stage of their academic journey."
+            title="Focused support across every academic milestone"
+            description="Explore our five structured areas of student support—from admission planning to study skills and assessment readiness."
             action={
-              <Button to="/services" variant="ghost">
-                View Full Services Page
+              <Button to="/services" variant="secondary" iconRight={ArrowRight}>
+                View All Services
               </Button>
             }
           />
 
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {verifiedServices.map((service) => (
-              <article key={service.id} className="surface-card p-6 md:p-8">
-                <div className="flex items-center justify-between border-b border-line pb-4">
-                  <span className="font-heading text-sm font-bold tracking-widest text-gold uppercase">
-                    {service.index}
-                  </span>
-                  <span className="service-card-tag">{service.tag}</span>
-                </div>
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-6 lg:grid-cols-12">
+            {verifiedServices.map((service, idx) => {
+              const Icon = SERVICE_ICONS[service.id] || BookOpen
+              const targetRoute = SERVICE_ROUTES[service.id] || `/services#${service.id}`
+              const spanClass =
+                idx === 0
+                  ? 'md:col-span-6 lg:col-span-7'
+                  : idx === 1
+                  ? 'md:col-span-6 lg:col-span-5'
+                  : 'md:col-span-3 lg:col-span-4'
+              const isHighlighted = idx === 0
 
-                <h3 className="type-title mt-4 text-navy">{service.title}</h3>
-                <p className="type-body mt-3 text-charcoal text-sm leading-relaxed">
-                  {service.summary}
-                </p>
+              return (
+                <article
+                  key={service.id}
+                  className={`${spanClass} ${
+                    isHighlighted
+                      ? 'rounded-[24px] bg-[#1F2933] text-[#F3F5F4] border border-white/15 shadow-xl p-7 sm:p-8 flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1'
+                      : 'surface-card p-7 flex flex-col justify-between'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={`inline-flex size-12 items-center justify-center rounded-2xl ${
+                          isHighlighted
+                            ? 'bg-[#0F766E] text-white'
+                            : 'bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]'
+                        }`}
+                      >
+                        <Icon className="size-6" aria-hidden="true" />
+                      </span>
+                      <span
+                        className={`rounded-full px-3.5 py-1 text-xs font-semibold ${
+                          isHighlighted
+                            ? 'bg-white/10 text-[#5FD0C0]'
+                            : 'bg-[var(--surface-card-soft)] text-[var(--text-muted-ui)] border border-[var(--border-subtle)]'
+                        }`}
+                      >
+                        {service.tag}
+                      </span>
+                    </div>
 
-                <div className="mt-6 border-t border-line pt-4">
-                  <Link
-                    to={`/services#${service.id}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy transition-colors hover:text-gold"
+                    <h3
+                      className={`mt-5 font-heading text-xl font-bold ${
+                        isHighlighted ? 'text-white' : 'text-[var(--text-heading)]'
+                      }`}
+                    >
+                      {service.title}
+                    </h3>
+
+                    <p
+                      className={`mt-2.5 text-sm sm:text-[15px] leading-relaxed ${
+                        isHighlighted ? 'text-[#F3F5F4]' : 'text-[var(--text-body)]'
+                      }`}
+                    >
+                      {service.summary}
+                    </p>
+
+                    {idx === 0 && service.included && (
+                      <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#F3F5F4]/90">
+                        {service.included.slice(0, 4).map((point) => (
+                          <li key={point} className="flex items-start gap-2">
+                            <span className="mt-1 size-1.5 rounded-full bg-[#FFC83D] shrink-0" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div
+                    className={`mt-6 pt-4 border-t ${
+                      isHighlighted ? 'border-white/15' : 'border-[var(--border-subtle)]'
+                    }`}
                   >
-                    <span>Learn more</span>
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            ))}
-
-            {/* Quick Consultation Request Card */}
-            <article className="surface-card flex flex-col justify-between border-navy bg-navy p-6 text-ivory md:p-8">
-              <div>
-                <span className="font-heading text-xs font-semibold tracking-widest text-gold uppercase">
-                  Advisory Desk
-                </span>
-                <h3 className="type-title mt-3 text-ivory">Have a Specific Request?</h3>
-                <p className="mt-3 text-sm text-ivory/80 leading-relaxed">
-                  Our advisers evaluate individual student requirements to recommend the most suitable assistance pathway.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-ivory/20">
-                <Button to="/contact" variant="accent" size="sm" iconRight={ArrowRight} fullWidth>
-                  Submit Inquiry
-                </Button>
-              </div>
-            </article>
+                    <Link
+                      to={targetRoute}
+                      className={`inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold transition-colors ${
+                        isHighlighted
+                          ? 'text-[#FFC83D] hover:text-white'
+                          : 'text-[var(--color-blue)] dark:text-[var(--color-yellow)] hover:underline'
+                      }`}
+                    >
+                      <span>Explore {service.title}</span>
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              )
+            })}
           </div>
         </Container>
       </section>
 
-      {/* 5. HOW IT WORKS */}
-      <section className="section-spacer border-t border-line bg-white" aria-labelledby="how-it-works-heading">
+      {/* 5. JOURNEY: MESSAGE US, GET A PLAN, LEARN, ACHIEVE */}
+      <section className="section-spacer" aria-labelledby="journey-heading">
         <Container width="wide">
           <SectionHeading
-            eyebrow="Simple & Transparent"
-            title="How It Works"
-            description="A clear, three-step collaborative process to help you get started with BZ Education."
+            eyebrow="Your Academic Journey"
+            title="Four clear steps from inquiry to progress"
+            description="A transparent working process designed so students and parents always know what happens next."
             align="center"
           />
 
-          <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-3">
-            {howItWorksSteps.map((step) => (
-              <div key={step.step} className="relative flex flex-col items-center text-center p-6 border border-line bg-ivory shadow-rest">
-                <div className="flex size-14 items-center justify-center rounded-sm bg-navy text-gold font-heading text-lg font-bold">
-                  {step.step}
-                </div>
-                <h3 className="type-title mt-5 text-navy">{step.title}</h3>
-                <div className="my-3 h-0.5 w-12 bg-gold" />
-                <p className="type-body text-sm text-charcoal leading-relaxed">
-                  {step.description}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-12 text-center">
-            <Button to="/contact" variant="primary" size="md" iconRight={ArrowRight}>
-              Begin Your Request
-            </Button>
-          </div>
-        </Container>
-      </section>
-
-      {/* 6. FEATURED WORKSHOPS */}
-      <section className="section-spacer border-t border-line" aria-labelledby="workshops-heading">
-        <Container width="wide">
-          <SectionHeading
-            eyebrow="Interactive Academic Sessions"
-            title="Featured Workshops"
-            description="Published skills workshops and admissions forums currently scheduled at BZ Education."
-            action={
-              <Button to="/workshops" variant="ghost">
-                View All Workshops
-              </Button>
-            }
-          />
-
-          {activeWorkshops.length > 0 ? (
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-              {activeWorkshops.map((ws) => (
-                <div key={ws.id} className="surface-card p-6 md:p-8">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-                    <span className="service-card-tag">{ws.format}</span>
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-                      <Calendar className="size-3.5 text-gold" aria-hidden="true" />
-                      <span>{ws.date}</span>
+          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {JOURNEY_STEPS.map((step) => {
+              const StepIcon = step.icon
+              return (
+                <div
+                  key={step.number}
+                  className="surface-card no-lift p-7 flex flex-col items-start gap-4"
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-[#1F2933] text-[#5FD0C0] dark:bg-[#5FD0C0] dark:text-[#1F2933]">
+                      <StepIcon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="font-heading text-xs font-extrabold tracking-widest text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                      STEP {step.number}
                     </span>
                   </div>
 
-                  <h3 className="type-title mt-4 text-navy">{ws.title}</h3>
-                  <p className="type-body mt-3 text-sm text-charcoal">{ws.description}</p>
-
-                  <div className="mt-5 space-y-1.5 border-t border-line pt-3 text-xs text-muted">
-                    <div className="flex items-center gap-2">
-                      <Clock className="size-3.5 text-gold shrink-0" aria-hidden="true" />
-                      <span>{ws.time}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <MapPin className="size-3.5 text-gold shrink-0" aria-hidden="true" />
-                      <span>{ws.location}</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 pt-2 flex flex-wrap items-center gap-3">
-                    <Button to={`/workshops/${ws.id}`} variant="primary" size="sm" iconRight={ArrowRight}>
-                      View Workshop & Register
-                    </Button>
+                  <div>
+                    <h3 className="font-heading text-xl font-bold text-[var(--text-heading)]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--text-body)]">
+                      {step.description}
+                    </p>
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-10 border border-line bg-white p-10 text-center shadow-rest">
-              <BookOpen className="mx-auto size-10 text-gold opacity-80" aria-hidden="true" />
-              <h3 className="type-title mt-3 text-navy">No Published Workshops Available</h3>
-              <p className="type-body mx-auto mt-2 max-w-md text-sm text-charcoal">
-                Public workshops are scheduled periodically. Upcoming dates will be listed here as soon as registrations open.
-              </p>
-              <div className="mt-5">
-                <Button to="/contact" variant="secondary" size="sm">
-                  Inquire for Custom Sessions
-                </Button>
-              </div>
-            </div>
-          )}
+              )
+            })}
+          </div>
         </Container>
       </section>
 
-      {/* 7. LATEST ANNOUNCEMENTS */}
-      <section className="section-spacer border-t border-line bg-white" aria-labelledby="announcements-heading">
+      {/* 6. UPCOMING WORKSHOPS BESIDE ANNOUNCEMENTS */}
+      <section className="section-spacer section-soft" aria-labelledby="updates-heading">
         <Container width="wide">
           <SectionHeading
-            eyebrow="Bulletins & Notices"
-            title="Latest Announcements"
-            description="Published updates regarding our admissions consultation availability and operational schedules."
-            action={
-              <Button to="/announcements" variant="ghost">
+            eyebrow="Workshops & Bulletins"
+            title="Upcoming workshops and latest announcements"
+            description="Stay updated with open workshop registrations and official notices published by the BZ Education desk."
+          />
+
+          <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
+            {/* Left Column: Upcoming Workshops */}
+            <div className="ui-panel p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                      <Presentation className="size-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-heading text-xl font-bold text-[var(--text-heading)]">
+                      Upcoming Workshops
+                    </h3>
+                  </div>
+                  <Link
+                    to="/workshops"
+                    className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-[var(--color-blue)] dark:text-[var(--color-yellow)] hover:underline"
+                  >
+                    <span>View All</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                {activeWorkshops.length > 0 ? (
+                  <div className="mt-5 space-y-4">
+                    {activeWorkshops.slice(0, 3).map((ws) => (
+                      <article
+                        key={ws.id}
+                        className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] p-5 transition-colors hover:border-[var(--color-blue)]/40"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="rounded-full bg-[var(--color-yellow-soft)] px-3 py-1 text-xs font-bold text-[var(--text-heading)]">
+                            {ws.format || 'Online Mode'}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted-ui)]">
+                            <Calendar className="size-3.5 text-[var(--color-blue)] dark:text-[var(--color-yellow)]" aria-hidden="true" />
+                            <span>{ws.date}</span>
+                          </span>
+                        </div>
+
+                        <h4 className="mt-3 font-heading text-lg font-bold text-[var(--text-heading)]">
+                          {ws.title}
+                        </h4>
+                        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-body)] line-clamp-2">
+                          {ws.description}
+                        </p>
+
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted-ui)]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate max-w-[230px]">{ws.location}</span>
+                          </span>
+                          <Link
+                            to={`/workshops/${ws.id}`}
+                            className="inline-flex min-h-[36px] items-center gap-1 font-bold text-[var(--color-blue)] dark:text-[var(--color-yellow)] hover:underline"
+                          >
+                            <span>Register</span>
+                            <ArrowRight className="size-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-6 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] p-8 text-center">
+                    <BookOpen className="mx-auto size-9 text-[var(--color-blue)] dark:text-[var(--color-yellow)] opacity-85" aria-hidden="true" />
+                    <h4 className="mt-3 font-heading text-base font-bold text-[var(--text-heading)]">
+                      No Upcoming Workshops Listed
+                    </h4>
+                    <p className="mt-1.5 text-sm text-[var(--text-muted-ui)]">
+                      New workshop dates are published periodically. Contact us for custom study sessions.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <Button to="/workshops" variant="primary" fullWidth iconRight={ArrowRight}>
+                Browse All Workshops
+              </Button>
+            </div>
+
+            {/* Right Column: Latest Announcements */}
+            <div className="ui-panel p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-[var(--color-yellow-soft)] text-[var(--color-navy)] dark:text-[var(--color-yellow)]">
+                      <Bell className="size-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-heading text-xl font-bold text-[var(--text-heading)]">
+                      Announcements
+                    </h3>
+                  </div>
+                  <Link
+                    to="/announcements"
+                    className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-[var(--color-blue)] dark:text-[var(--color-yellow)] hover:underline"
+                  >
+                    <span>View All</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                {activeAnnouncements.length > 0 ? (
+                  <div className="mt-5 space-y-4">
+                    {activeAnnouncements.slice(0, 3).map((ann) => (
+                      <Link
+                        key={ann.id}
+                        to={`/announcements/${ann.id}`}
+                        className="block rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] p-5 transition-colors hover:border-[var(--color-blue)]/40"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="announcement-tag">{ann.tag || ann.category}</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted-ui)]">
+                            <Calendar className="size-3.5" aria-hidden="true" />
+                            <span>{ann.date}</span>
+                          </span>
+                        </div>
+
+                        <h4 className="mt-3 font-heading text-lg font-bold text-[var(--text-heading)]">
+                          {ann.title}
+                        </h4>
+                        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-body)] line-clamp-2">
+                          {ann.summary}
+                        </p>
+                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                          <span>Read full notice</span>
+                          <ArrowRight className="size-3.5" aria-hidden="true" />
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-6 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] p-8 text-center">
+                    <FileText className="mx-auto size-9 text-[var(--color-blue)] dark:text-[var(--color-yellow)] opacity-85" aria-hidden="true" />
+                    <h4 className="mt-3 font-heading text-base font-bold text-[var(--text-heading)]">
+                      No Published Announcements
+                    </h4>
+                    <p className="mt-1.5 text-sm text-[var(--text-muted-ui)]">
+                      Advisory support is operating normally. New notices will appear here.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <Button to="/announcements" variant="secondary" fullWidth iconRight={ArrowRight}>
                 View All Announcements
               </Button>
-            }
-          />
-
-          {activeAnnouncements.length > 0 ? (
-            <div className="grid-duo mt-10">
-              {activeAnnouncements.map((ann) => (
-                <AnnouncementCard
-                  key={ann.id}
-                  tag={ann.tag}
-                  date={ann.date}
-                  title={ann.title}
-                  summary={ann.summary}
-                  actionLabel="Read Full Notice"
-                  to={`/announcements/${ann.id}`}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-10 border border-line bg-white p-10 text-center shadow-rest">
-              <Bell className="mx-auto size-10 text-gold opacity-80" aria-hidden="true" />
-              <h3 className="type-title mt-3 text-navy">No Published Announcements</h3>
-              <p className="type-body mx-auto mt-2 max-w-md text-sm text-charcoal">
-                All services are proceeding under standard advisory hours. New announcements will be posted here.
-              </p>
-            </div>
-          )}
-        </Container>
-      </section>
-
-      {/* 8. WHY CHOOSE US */}
-      <section className="section-spacer border-t border-line" aria-labelledby="why-choose-heading">
-        <Container width="wide">
-          <SectionHeading
-            eyebrow="Our Commitment"
-            title="Why Choose BZ Education"
-            description="Our service philosophy is based on verified standards, factual guidance, and respect for every learner's individual trajectory."
-            align="center"
-          />
-
-          <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="surface-card p-6">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <HeartHandshake className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-4 text-navy">Personalized Student Focus</h3>
-              <p className="type-small mt-2 text-charcoal">
-                We take time to understand each student's current academic position, strengths, and goals rather than providing rigid templates.
-              </p>
-            </div>
-
-            <div className="surface-card p-6">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <Layers className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-4 text-navy">Integrated Service Range</h3>
-              <p className="type-small mt-2 text-charcoal">
-                From initial application assistance to assignment structure, exam arrangements, and workshops, our support covers all key study areas.
-              </p>
-            </div>
-
-            <div className="surface-card p-6">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <Shield className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-4 text-navy">Ethical Academic Integrity</h3>
-              <p className="type-small mt-2 text-charcoal">
-                We believe in genuine academic skill development, realistic expectations, and transparent communication without unfounded claims.
-              </p>
-            </div>
-
-            <div className="surface-card p-6">
-              <div className="flex size-12 items-center justify-center rounded-sm bg-navy text-gold">
-                <MessageSquare className="size-6" aria-hidden="true" />
-              </div>
-              <h3 className="type-title mt-4 text-navy">Accessible Communication</h3>
-              <p className="type-small mt-2 text-charcoal">
-                Direct inquiry submission via verified forms and responsive consultation booking to keep your educational progress on track.
-              </p>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* 9. JOIN OUR WHATSAPP COMMUNITY SECTION */}
-      {isWhatsAppCommunityEnabled && whatsappCommunityUrl && (
-        <section className="section-spacer border-t border-line bg-surface/50" aria-labelledby="community-heading">
-          <Container width="wide">
-            <div className="border border-line bg-white p-8 shadow-rest md:p-12 lg:p-16">
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-7 space-y-4">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 px-3.5 py-1 text-xs font-semibold text-navy">
-                    <WhatsAppCommunityIcon className="size-4 text-[#25D366]" />
-                    <span>Official BZ Education Student Network</span>
-                  </div>
+      {/* 7. FAQ ACCORDION */}
+      <section className="section-spacer" aria-labelledby="faq-heading">
+        <Container width="narrow">
+          <SectionHeading
+            eyebrow="Questions & Clarity"
+            title="Frequently asked questions"
+            description="Straightforward answers about how BZ Education supports students."
+            align="center"
+          />
 
-                  <h2 id="community-heading" className="type-headline text-navy font-bold font-heading">
-                    Join Our WhatsApp Community
-                  </h2>
+          <div className="mt-10 space-y-3.5">
+            {activeFaqs.map((faq) => {
+              const isExpanded = expandedFaq === faq.id
+              return (
+                <div
+                  key={faq.id}
+                  className="ui-card overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExpandedFaq((prev) => (prev === faq.id ? '' : faq.id))}
+                    aria-expanded={isExpanded}
+                    aria-controls={`faq-panel-${faq.id}`}
+                    className="flex min-h-[60px] w-full items-center justify-between gap-4 px-6 py-4 text-left cursor-pointer"
+                  >
+                    <span className="font-heading text-base font-bold text-[var(--text-heading)]">
+                      {faq.question}
+                    </span>
+                    <span
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] transition-transform duration-200 ${
+                        isExpanded
+                          ? 'rotate-180 bg-[#0F766E] text-white dark:bg-[#5FD0C0] dark:text-[#1F2933]'
+                          : 'bg-[var(--surface-card-soft)] text-[var(--text-heading)]'
+                      }`}
+                    >
+                      <ChevronDown className="size-4" aria-hidden="true" />
+                    </span>
+                  </button>
 
-                  <p className="type-body text-charcoal text-base leading-relaxed">
-                    Connect directly with fellow students, receive timely academic deadline bulletins, get priority access to virtual workshops, and stay updated with official announcements.
-                  </p>
-
-                  <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-charcoal">
-                    <div className="flex items-start gap-2.5 p-3 rounded-xs border border-line bg-surface/40">
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-gold/20 text-navy font-bold text-[10px]">
-                        ✓
-                      </span>
-                      <span>Instant workshop announcements & interactive classroom links</span>
+                  {isExpanded && (
+                    <div
+                      id={`faq-panel-${faq.id}`}
+                      className="border-t border-[var(--border-subtle)] px-6 pb-5 pt-4 text-sm sm:text-[15px] leading-relaxed text-[var(--text-body)] fade-in"
+                    >
+                      <p>{faq.answer}</p>
                     </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </Container>
+      </section>
 
-                    <div className="flex items-start gap-2.5 p-3 rounded-xs border border-line bg-surface/40">
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-gold/20 text-navy font-bold text-[10px]">
-                        ✓
+      {/* 8. DIRECT CONTACT FORM SECTION */}
+      <section
+        id="home-contact"
+        className="section-spacer section-soft"
+        aria-labelledby="home-contact-heading"
+      >
+        <Container width="wide">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+            {/* Left Info & Verified Channels */}
+            <div className="lg:col-span-5 space-y-6">
+              <SectionHeading
+                eyebrow="Contact Advisory Desk"
+                title="Send us your question"
+                description="Write to us directly using the inquiry form, or connect instantly through our official WhatsApp, email, Facebook, and YouTube channels."
+              />
+
+              <div className="ui-card p-6 sm:p-7 space-y-4">
+                {isWhatsAppContactEnabled && whatsappChatUrl && (
+                  <a
+                    href={whatsappChatUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] px-4 py-3 hover:border-[#0F766E] transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex size-10 items-center justify-center rounded-full bg-[#0F766E]/15 text-[#0F766E]">
+                        <WhatsAppIcon className="size-5" />
                       </span>
-                      <span>Admissions prerequisite updates and candidate advisory reminders</span>
+                      <div>
+                        <span className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                          WhatsApp Direct
+                        </span>
+                        <span className="font-heading text-sm font-bold text-[var(--text-heading)]">
+                          {whatsappDisplayNumber}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                    <ArrowUpRight className="size-4 text-[var(--text-muted-ui)]" aria-hidden="true" />
+                  </a>
+                )}
 
-                  <div className="pt-4 flex flex-wrap items-center gap-4">
+                {isEmailEnabled && email && mailtoUrl && (
+                  <a
+                    href={mailtoUrl}
+                    className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] px-4 py-3 hover:border-[var(--color-blue)] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
+                        <Mail className="size-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted-ui)]">
+                          Official Email
+                        </span>
+                        <span className="block truncate font-heading text-sm font-bold text-[var(--text-heading)]">
+                          {email}
+                        </span>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="size-4 shrink-0 text-[var(--text-muted-ui)]" aria-hidden="true" />
+                  </a>
+                )}
+
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  {isWhatsAppCommunityEnabled && whatsappCommunityUrl && (
                     <a
                       href={whatsappCommunityUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-sm border border-[#25D366] bg-[#25D366] px-6 py-3.5 text-xs font-semibold tracking-wider uppercase text-white shadow-md hover:bg-[#1EBE5D] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0F766E]/40 bg-[#0F766E]/10 px-4 py-2 text-xs font-bold text-[var(--text-heading)] hover:bg-[#0F766E] hover:text-white transition-colors"
                     >
-                      <WhatsAppCommunityIcon className="size-4" />
-                      <span>Join WhatsApp Community</span>
-                      <ExternalLink className="size-3.5 opacity-80" />
+                      <WhatsAppCommunityIcon className="size-4 text-[#0F766E]" />
+                      <span>Community</span>
                     </a>
-
-                    {isWhatsAppContactEnabled && whatsappChatUrl && (
-                      <a
-                        href={whatsappChatUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-sm border border-navy/20 bg-ivory px-5 py-3.5 text-xs font-semibold tracking-wider uppercase text-navy hover:bg-gold/15 hover:border-gold transition-colors"
-                      >
-                        <WhatsAppIcon className="size-4 text-[#25D366]" />
-                        <span>Chat ({whatsappDisplayNumber})</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                <div className="lg:col-span-5">
-                  <div className="border border-line bg-navy p-8 text-ivory shadow-raise space-y-4">
-                    <span className="type-eyebrow text-gold">Direct Channel</span>
-                    <h3 className="font-heading text-xl font-bold text-ivory">
-                      Advisory & Student Community Guidelines
-                    </h3>
-                    <p className="text-xs text-ivory/80 leading-relaxed">
-                      Our official WhatsApp community is moderated according to strict academic standards. Respectful collaboration, timely verified updates, and genuine academic support are upheld at all times.
-                    </p>
-                    <div className="border-t border-ivory/15 pt-4 space-y-2 text-xs text-ivory/70">
-                      <p>• Verified Link: <code>chat.whatsapp.com/B4mM51...</code></p>
-                      <p>• Verified Direct Line: <code>{whatsappDisplayNumber}</code></p>
-                      <p>• Zero spam policy: Academic notices only</p>
-                    </div>
-                  </div>
+                  )}
+                  {isYouTubeEnabled && youtubeUrl && (
+                    <a
+                      href={youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0F766E]/30 bg-[#0F766E]/10 px-4 py-2 text-xs font-bold text-[var(--text-heading)] hover:bg-[#0F766E] hover:text-white transition-colors"
+                    >
+                      <YouTubeIcon className="size-4 text-[#0F766E]" />
+                      <span>YouTube</span>
+                    </a>
+                  )}
+                  {isFacebookEnabled && facebookUrl && (
+                    <a
+                      href={facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card-soft)] px-4 py-2 text-xs font-bold text-[var(--text-heading)] hover:border-[var(--color-blue)] transition-colors"
+                    >
+                      <FacebookIcon className="size-4 text-[#0F766E]" />
+                      <span>Facebook</span>
+                    </a>
+                  )}
                 </div>
               </div>
-            </div>
-          </Container>
-        </section>
-      )}
 
-      {/* 10. CTA SECTION */}
-      <section className="section-spacer border-t border-line bg-navy text-ivory" aria-labelledby="cta-heading">
-        <Container width="narrow">
-          <div className="text-center">
-            <span className="type-eyebrow text-gold">Begin Today</span>
-            <h2 id="cta-heading" className="type-headline mt-4 text-ivory">
-              Ready to Take Your Next Step?
-            </h2>
-            <div className="mx-auto my-6 h-0.5 w-20 bg-gold" />
-            <p className="type-body mx-auto text-ivory/85 text-lg leading-relaxed">
-              Contact our advisory desk today to discuss your educational goals, explore suitable services, and receive personalized guidance.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <Button to="/contact" variant="accent" size="lg" iconRight={ArrowRight}>
-                Contact Us
-              </Button>
-              <Button to="/services" variant="outline-white" size="lg">
-                Explore Services
-              </Button>
+              <div className="rounded-[24px] border border-[var(--border-subtle)] bg-[#1F2933] dark:bg-[#1D2A29] p-6 text-[#F3F5F4] flex items-center gap-3">
+                <Clock className="size-5 text-[#5FD0C0] shrink-0" aria-hidden="true" />
+                <p className="text-xs leading-relaxed text-[#F3F5F4]">
+                  Consultations are arranged by appointment. All verified inquiries receive a reference code for clear follow-up.
+                </p>
+              </div>
+            </div>
+
+            {/* Right Column: Integrated Contact Inquiry Form */}
+            <div className="lg:col-span-7">
+              <ContactInquiryForm idPrefix="home-contact" compact />
             </div>
           </div>
         </Container>

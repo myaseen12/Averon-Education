@@ -1,119 +1,127 @@
-import {
-  LayoutDashboard,
-  GraduationCap,
-  FileText,
-  CalendarCheck,
-  CalendarRange,
-  Presentation,
-  Users,
-  Bell,
-  Mail,
-  Briefcase,
-  Settings,
-  X,
-} from 'lucide-react'
-
-const ADMIN_NAV_ITEMS = [
-  { id: 'overview', label: 'Overview & Analytics', icon: LayoutDashboard, section: 'Core' },
-  { id: 'admissions', label: 'Admission Requests', icon: GraduationCap, section: 'Student Inquiries' },
-  { id: 'assignments', label: 'Assignment Support', icon: FileText, section: 'Student Inquiries' },
-  { id: 'examinations', label: 'Examination Inquiries', icon: CalendarCheck, section: 'Student Inquiries' },
-  { id: 'examSchedules', label: 'Exam Schedules', icon: CalendarRange, section: 'Academic Planning' },
-  { id: 'workshops', label: 'Workshop Management', icon: Presentation, section: 'Academic Planning' },
-  { id: 'registrations', label: 'Workshop Registrations', icon: Users, section: 'Academic Planning' },
-  { id: 'announcements', label: 'Announcements', icon: Bell, section: 'Content Governance' },
-  { id: 'messages', label: 'Contact Messages', icon: Mail, section: 'Content Governance' },
-  { id: 'services', label: 'Services Management', icon: Briefcase, section: 'Content Governance' },
-  { id: 'settings', label: 'Website Settings', icon: Settings, section: 'System' },
-]
+import { LogOut, X } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
+import Logo from '../brand/Logo'
+import { ADMIN_MODULES } from '../../lib/adminModules'
 
 export default function AdminSidebar({
-  activeTab,
-  onSelectTab,
   counts = {},
-  isMobileOpen,
+  isMobileOpen = false,
   onCloseMobile,
+  onRequestLogout,
 }) {
-  const renderNavLinks = () => {
+  const renderNavLinks = (isMobile = false) => {
     let currentSection = null
 
-    return ADMIN_NAV_ITEMS.map((item) => {
-      const showSectionHeader = item.section !== currentSection
-      if (showSectionHeader) {
-        currentSection = item.section
-      }
+    return (
+      <nav aria-label={isMobile ? 'Mobile Admin Navigation' : 'Admin Sidebar Navigation'} className="space-y-0.5">
+        {ADMIN_MODULES.map((item) => {
+          const showSectionHeader = item.section !== currentSection
+          if (showSectionHeader) currentSection = item.section
 
-      const Icon = item.icon
-      const isActive = activeTab === item.id
-      const count = counts[item.id]
+          const Icon = item.icon
+          const count = counts[item.id]
 
-      return (
-        <div key={item.id}>
-          {showSectionHeader && (
-            <p className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted font-heading">
-              {item.section}
-            </p>
-          )}
+          return (
+            <div key={item.id}>
+              {showSectionHeader && (
+                <p className="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-muted font-heading">
+                  {item.section}
+                </p>
+              )}
+              <NavLink
+                to={item.to}
+                end={Boolean(item.end)}
+                onClick={() => {
+                  if (isMobile && onCloseMobile) onCloseMobile()
+                }}
+                className={({ isActive }) =>
+                  `w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-xs transition-all text-left ${
+                    isActive
+                      ? 'bg-navy text-ivory shadow-xs border-l-2 border-gold'
+                      : 'text-charcoal hover:bg-ivory hover:text-navy'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon
+                        className={`size-4 shrink-0 ${isActive ? 'text-gold' : 'text-muted'}`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                    {typeof count === 'number' && count > 0 && (
+                      <span
+                        className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                          isActive ? 'bg-gold text-navy' : 'bg-navy/10 text-navy'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            </div>
+          )
+        })}
+
+        {/* 15th Sidebar Item: Logout */}
+        <div className="pt-4 mt-4 border-t border-line">
           <button
             type="button"
             onClick={() => {
-              onSelectTab(item.id)
-              if (onCloseMobile) onCloseMobile()
+              if (isMobile && onCloseMobile) onCloseMobile()
+              if (onRequestLogout) onRequestLogout()
             }}
-            className={`w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-xs transition-colors text-left ${
-              isActive
-                ? 'bg-navy text-ivory shadow-xs'
-                : 'text-charcoal hover:bg-ivory hover:text-navy'
-            }`}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold rounded-xs text-red-700 hover:bg-red-50 transition-colors text-left"
           >
-            <div className="flex items-center gap-2.5">
-              <Icon className={`size-4 shrink-0 ${isActive ? 'text-gold' : 'text-muted'}`} />
-              <span className="truncate">{item.label}</span>
-            </div>
-            {typeof count === 'number' && count > 0 && (
-              <span
-                className={`ml-2 rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
-                  isActive
-                    ? 'bg-gold text-navy'
-                    : 'bg-navy/10 text-navy'
-                }`}
-              >
-                {count}
-              </span>
-            )}
+            <LogOut className="size-4 shrink-0 text-red-600" aria-hidden="true" />
+            <span>Logout</span>
           </button>
         </div>
-      )
-    })
+      </nav>
+    )
   }
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-line bg-white min-h-[calc(100vh-4rem)] p-4">
-        <div className="space-y-1">{renderNavLinks()}</div>
+      {/* Fixed Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:z-30 border-r border-line bg-white">
+        <div className="h-16 shrink-0 flex items-center justify-between px-5 border-b border-line bg-navy text-ivory">
+          <Logo tone="ivory" size="sm" to="/admin/dashboard" />
+          <span className="rounded-xs border border-gold/40 bg-gold/15 px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-gold uppercase font-heading">
+            Admin
+          </span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 py-3">{renderNavLinks(false)}</div>
+
+        <div className="shrink-0 border-t border-line px-4 py-3 bg-ivory/60 text-[11px] text-muted">
+          <p className="font-heading font-semibold text-navy truncate">BZ Education Portal</p>
+          <p className="text-[10px] mt-0.5">Role-Protected Administration</p>
+        </div>
       </aside>
 
-      {/* Mobile Drawer Overlay */}
+      {/* Responsive Mobile Drawer Overlay */}
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden bg-navy/60 backdrop-blur-xs">
-          <div className="relative w-72 max-w-[85%] border-r border-line bg-white p-5 shadow-2xl overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-line mb-2">
-              <span className="font-heading text-xs font-bold uppercase tracking-wider text-navy">
-                Admin Menu
-              </span>
+          <div className="relative w-72 max-w-[85%] bg-white shadow-2xl flex flex-col h-full">
+            <div className="h-16 shrink-0 flex items-center justify-between px-5 border-b border-line bg-navy text-ivory">
+              <Logo tone="ivory" size="sm" to="/admin/dashboard" />
               <button
                 type="button"
                 onClick={onCloseMobile}
-                className="text-muted hover:text-navy p-1"
-                aria-label="Close menu"
+                className="text-ivory/80 hover:text-gold p-1.5 rounded-xs"
+                aria-label="Close admin sidebar"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <div className="space-y-1">{renderNavLinks()}</div>
+            <div className="flex-1 overflow-y-auto px-3 py-3">{renderNavLinks(true)}</div>
           </div>
-          <div className="flex-1" onClick={onCloseMobile} />
+          <div className="flex-1" onClick={onCloseMobile} aria-hidden="true" />
         </div>
       )}
     </>

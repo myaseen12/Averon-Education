@@ -2,13 +2,18 @@ import { ArrowUpRight, Clock, MapPin, Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Logo from '../brand/Logo'
 import Container from '../ui/Container'
-import { WhatsAppIcon, WhatsAppCommunityIcon, FacebookIcon } from '../brand/SocialIcons'
+import {
+  WhatsAppIcon,
+  WhatsAppCommunityIcon,
+  FacebookIcon,
+  YouTubeIcon,
+} from '../brand/SocialIcons'
 import { footerNav } from '../../lib/navigation'
 import { useSiteConfig } from '../../context/useSiteConfig'
 
 /**
- * Elegant Footer component for BZ Education.
- * Grounded in primary navy with muted gold highlights and ivory typography.
+ * Global Site Footer for BZ Education.
+ * Grounded in charcoal with teal accents and verified channels.
  */
 export default function Footer() {
   const currentYear = 2026
@@ -18,45 +23,38 @@ export default function Footer() {
     whatsappDisplayNumber,
     whatsappCommunityUrl,
     facebookUrl,
+    youtubeUrl,
+    email,
+    mailtoUrl,
     isWhatsAppContactEnabled,
     isWhatsAppCommunityEnabled,
     isFacebookEnabled,
+    isYouTubeEnabled,
+    isEmailEnabled,
   } = useSiteConfig()
 
   return (
     <footer className="site-footer" role="contentinfo">
       <Container width="wide">
         <div className="site-footer-grid">
-          {/* Brand Info & Mission */}
+          {/* Brand Info & Official Channels */}
           <div className="footer-brand">
             <Logo tone="ivory" size="md" to="/" />
             <p className="footer-tagline">
-              {config.tagline} Empowering ambitious learners with structured pathways
-              to academic excellence, admission guidance, and educational achievement.
+              {config.footerTagline ||
+                `${config.tagline} Empowering learners with structured guidance for admissions, study planning, and academic achievement.`}
             </p>
-            <div className="footer-socials flex items-center gap-3 mt-4">
-              {isFacebookEnabled && facebookUrl && (
-                <a
-                  href={facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center size-9 rounded-sm border border-ivory/20 bg-ivory/5 text-ivory hover:border-gold hover:bg-gold hover:text-navy transition-all duration-200"
-                  aria-label="BZ Education Official Facebook Page"
-                  title="Official Facebook Page"
-                >
-                  <FacebookIcon className="size-4" />
-                </a>
-              )}
+            <div className="footer-socials">
               {isWhatsAppContactEnabled && whatsappChatUrl && (
                 <a
                   href={whatsappChatUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center size-9 rounded-sm border border-ivory/20 bg-ivory/5 text-ivory hover:border-[#25D366] hover:bg-[#25D366] hover:text-white transition-all duration-200"
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#F3F5F4] hover:border-[#5FD0C0] hover:bg-[#0F766E] hover:text-white transition-colors"
                   aria-label="Direct WhatsApp Consultation"
                   title="Chat on WhatsApp"
                 >
-                  <WhatsAppIcon className="size-4" />
+                  <WhatsAppIcon className="size-4.5" />
                 </a>
               )}
               {isWhatsAppCommunityEnabled && whatsappCommunityUrl && (
@@ -64,11 +62,45 @@ export default function Footer() {
                   href={whatsappCommunityUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center size-9 rounded-sm border border-ivory/20 bg-ivory/5 text-ivory hover:border-[#25D366] hover:bg-[#25D366] hover:text-white transition-all duration-200"
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#F3F5F4] hover:border-[#5FD0C0] hover:bg-[#0F766E] hover:text-white transition-colors"
                   aria-label="Join Official WhatsApp Community"
                   title="Official WhatsApp Community"
                 >
-                  <WhatsAppCommunityIcon className="size-4" />
+                  <WhatsAppCommunityIcon className="size-4.5" />
+                </a>
+              )}
+              {isFacebookEnabled && facebookUrl && (
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#F3F5F4] hover:border-[#5FD0C0] hover:bg-[#0F766E] hover:text-white transition-colors"
+                  aria-label="BZ Education Official Facebook Page"
+                  title="Official Facebook Page"
+                >
+                  <FacebookIcon className="size-4.5" />
+                </a>
+              )}
+              {isYouTubeEnabled && youtubeUrl && (
+                <a
+                  href={youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#F3F5F4] hover:border-[#5FD0C0] hover:bg-[#0F766E] hover:text-white transition-colors"
+                  aria-label="Subscribe to BZ Education on YouTube"
+                  title="Official YouTube Channel"
+                >
+                  <YouTubeIcon className="size-4.5" />
+                </a>
+              )}
+              {isEmailEnabled && mailtoUrl && (
+                <a
+                  href={mailtoUrl}
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#F3F5F4] hover:border-[#5FD0C0] hover:bg-[#0F766E] hover:text-white transition-colors"
+                  aria-label={`Email BZ Education at ${email}`}
+                  title={email}
+                >
+                  <Mail className="size-4.5" />
                 </a>
               )}
             </div>
@@ -76,7 +108,7 @@ export default function Footer() {
 
           {/* Educational Services */}
           <div>
-            <h4 className="footer-heading">Our Services</h4>
+            <h3 className="footer-heading">Our Services</h3>
             <ul className="footer-links">
               {footerNav.services.map((item) => (
                 <li key={item.to}>
@@ -88,7 +120,7 @@ export default function Footer() {
 
           {/* Quick Page Links */}
           <div>
-            <h4 className="footer-heading">Explore Pages</h4>
+            <h3 className="footer-heading">Explore Pages</h3>
             <ul className="footer-links">
               {footerNav.pages.map((item) => (
                 <li key={item.to}>
@@ -98,22 +130,22 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Verified Contact Details & WhatsApp Community */}
+          {/* Verified Contact Channels */}
           <div>
-            <h4 className="footer-heading">Advisory Contact</h4>
-            <div className="space-y-3 text-sm text-ivory/85">
+            <h3 className="footer-heading">Advisory Contact</h3>
+            <div className="space-y-3.5 text-sm text-[#F3F5F4]/85">
               {isWhatsAppContactEnabled && whatsappChatUrl && (
                 <div className="flex items-start gap-2.5">
-                  <WhatsAppIcon className="size-4 text-[#25D366] shrink-0 mt-0.5" aria-hidden="true" />
+                  <WhatsAppIcon className="size-4 text-[#5FD0C0] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gold/90 block">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5FD0C0] block">
                       WhatsApp Advisory
                     </span>
                     <a
                       href={whatsappChatUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-ivory hover:text-gold transition-colors font-mono font-medium"
+                      className="text-white hover:text-[#5FD0C0] transition-colors font-medium"
                     >
                       {whatsappDisplayNumber}
                     </a>
@@ -123,40 +155,72 @@ export default function Footer() {
 
               {isWhatsAppCommunityEnabled && whatsappCommunityUrl && (
                 <div className="flex items-start gap-2.5">
-                  <WhatsAppCommunityIcon className="size-4 text-[#25D366] shrink-0 mt-0.5" aria-hidden="true" />
+                  <WhatsAppCommunityIcon className="size-4 text-[#5FD0C0] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gold/90 block">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5FD0C0] block">
                       Student Community
                     </span>
                     <a
                       href={whatsappCommunityUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-ivory hover:text-gold transition-colors inline-flex items-center gap-1"
+                      className="text-xs text-[#F3F5F4] hover:text-[#5FD0C0] transition-colors inline-flex items-center gap-1"
                     >
-                      <span>Join WhatsApp Channel</span>
-                      <ArrowUpRight className="size-3" />
+                      <span>Join WhatsApp Community</span>
+                      <ArrowUpRight className="size-3.5" />
                     </a>
                   </div>
                 </div>
               )}
 
-              <div className="flex items-start gap-2.5">
-                <Clock className="size-4 text-gold shrink-0 mt-0.5" aria-hidden="true" />
-                <span className="text-xs text-ivory/80">{config.officeHours}</span>
-              </div>
-
-              {config.email && (
+              {isEmailEnabled && email && mailtoUrl && (
                 <div className="flex items-start gap-2.5">
-                  <Mail className="size-4 text-gold shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-xs text-ivory/80">{config.email}</span>
+                  <Mail className="size-4 text-[#5FD0C0] shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5FD0C0] block">
+                      Official Email
+                    </span>
+                    <a
+                      href={mailtoUrl}
+                      className="text-xs text-[#F3F5F4] hover:text-[#5FD0C0] transition-colors break-all"
+                    >
+                      {email}
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {isYouTubeEnabled && youtubeUrl && (
+                <div className="flex items-start gap-2.5">
+                  <YouTubeIcon className="size-4 text-[#5FD0C0] shrink-0 mt-0.5" aria-hidden="true" />
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5FD0C0] block">
+                      YouTube Channel
+                    </span>
+                    <a
+                      href={youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-[#F3F5F4] hover:text-[#5FD0C0] transition-colors inline-flex items-center gap-1"
+                    >
+                      <span>Watch &amp; Subscribe</span>
+                      <ArrowUpRight className="size-3.5" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {config.officeHours && (
+                <div className="flex items-start gap-2.5">
+                  <Clock className="size-4 text-[#5FD0C0] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span className="text-xs text-[#F3F5F4]/80">{config.officeHours}</span>
                 </div>
               )}
 
               {config.address && (
                 <div className="flex items-start gap-2.5">
-                  <MapPin className="size-4 text-gold shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-xs text-ivory/80">{config.address}</span>
+                  <MapPin className="size-4 text-[#5FD0C0] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span className="text-xs text-[#F3F5F4]/80">{config.address}</span>
                 </div>
               )}
             </div>
@@ -164,7 +228,7 @@ export default function Footer() {
             <div className="mt-5">
               <Link
                 to="/contact"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold transition-colors duration-200 hover:text-white"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0F766E] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0B5F59] transition-colors"
               >
                 <span>Request Consultation</span>
                 <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -175,19 +239,16 @@ export default function Footer() {
 
         {/* Footer Base */}
         <div className="footer-base">
-          <p>© {currentYear} {config.name}. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-6 text-xs text-ivory/70">
-            <Link to="/privacy" className="hover:text-gold transition-colors">
+          <p>© {currentYear} {config.footerCopyright || `${config.name}. All rights reserved.`}</p>
+          <div className="flex flex-wrap items-center gap-5 text-xs text-[#F3F5F4]/75">
+            <Link to="/privacy" className="hover:text-[#5FD0C0] transition-colors py-1">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="hover:text-gold transition-colors">
-              Terms & Conditions
+            <Link to="/terms" className="hover:text-[#5FD0C0] transition-colors py-1">
+              Terms &amp; Conditions
             </Link>
-            <Link to="/design-system" className="hover:text-gold transition-colors">
-              Design System
-            </Link>
-            <span className="uppercase tracking-widest text-gold/80">
-              Your Pathway to Achievement
+            <span className="font-semibold text-[#5FD0C0]">
+              Your pathway to achievement.
             </span>
           </div>
         </div>

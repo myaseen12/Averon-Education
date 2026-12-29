@@ -1,7 +1,7 @@
-import { verifiedServices, publishedWorkshops, publishedAnnouncements } from './data'
-import { DEFAULT_SITE_CONFIG, persistSiteConfig } from './site'
-import { isSupabaseConfigured, supabase } from './supabase'
-import { TABLE_MAP } from './supabaseService'
+import { verifiedServices, publishedWorkshops, publishedAnnouncements } from './data.js'
+import { DEFAULT_SITE_CONFIG, persistSiteConfig } from './site.js'
+import { isSupabaseConfigured, supabase } from './supabase.js'
+import { TABLE_MAP, updateRemoteSiteSettings } from './supabaseService.js'
 
 const STORAGE_KEY = 'bz_education_admin_data_v1'
 
@@ -246,23 +246,33 @@ const defaultData = {
 }
 
 // In-memory / sessionStorage state holder
+let inMemoryStore = null
+
 function loadStore() {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      return JSON.parse(raw)
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY)
+      if (raw) {
+        return JSON.parse(raw)
+      }
+    } catch {
+      // ignore
     }
-  } catch {
-    // ignore
   }
-  return defaultData
+  if (!inMemoryStore) {
+    inMemoryStore = JSON.parse(JSON.stringify(defaultData))
+  }
+  return inMemoryStore
 }
 
 function saveStore(data) {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  } catch {
-    // ignore
+  inMemoryStore = data
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    } catch {
+      // ignore
+    }
   }
 }
 
@@ -595,9 +605,7 @@ export async function updateWebsiteSettings(newSettings) {
   // Supabase secure database synchronization if configured
   if (isSupabaseConfigured && supabase) {
     try {
-      await supabase
-        .from('site_settings')
-        .upsert([{ id: 'default_config', ...updated, updated_at: new Date().toISOString() }])
+      await updateRemoteSiteSettings(updated)
     } catch {
       // ignore
     }

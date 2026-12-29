@@ -1,11 +1,11 @@
-import { isSupabaseConfigured } from './supabase'
+import { isSupabaseConfigured } from './supabase.js'
 import {
   submitAdmissionToSupabase,
   submitAssignmentToSupabase,
   submitExamInquiryToSupabase,
   submitContactToSupabase,
   registerWorkshopInSupabase,
-} from './supabaseService'
+} from './supabaseService.js'
 
 /**
  * Validates email addresses using RFC 5322 regex.
@@ -126,7 +126,7 @@ export async function submitServiceInquiry({
       const res = await submitContactToSupabase({ formData })
       return { ...res, backendConnected: true }
     }
-    const res = await submitExamInquiryToSupabase({ formData })
+    const res = await submitExamInquiryToSupabase({ formData, file })
     return { ...res, backendConnected: true }
   }
 
