@@ -84,7 +84,7 @@ export default function AdminMediaView() {
 
   const handleCopyUrl = async (file) => {
     try {
-      await navigator.clipboard.writeText(file.publicUrl)
+      await navigator.clipboard.writeText(file.path)
       setCopiedPath(file.path)
       setTimeout(() => setCopiedPath(''), 2000)
     } catch {
@@ -191,7 +191,7 @@ export default function AdminMediaView() {
               >
                 <div className="h-44 bg-white border-b border-line overflow-hidden flex items-center justify-center">
                   <img
-                    src={file.publicUrl}
+                    src={file.signedUrl}
                     alt={file.name}
                     className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
@@ -215,12 +215,12 @@ export default function AdminMediaView() {
                       {copiedPath === file.path ? (
                         <>
                           <Check className="size-3.5 text-emerald-600" />
-                          <span className="text-emerald-700">Copied URL</span>
+                          <span className="text-emerald-700">Copied Path</span>
                         </>
                       ) : (
                         <>
                           <Copy className="size-3.5 text-gold" />
-                          <span>Copy URL</span>
+                          <span>Copy Path</span>
                         </>
                       )}
                     </button>

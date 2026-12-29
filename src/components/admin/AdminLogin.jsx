@@ -105,7 +105,7 @@ export default function AdminLogin({ onLoginSuccess }) {
                 </p>
                 <pre className="bg-white/90 border border-amber-200 p-2.5 font-mono text-[11px] text-navy overflow-x-auto">
 {`VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-anon-key`}
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_project_key`}
                 </pre>
                 <p className="text-[11px] text-amber-900/80">
                   Then run the SQL migrations in <code className="font-mono">supabase/migrations/</code> and provision your admin account via <code className="font-mono">provision_initial_admin</code>.

@@ -21,7 +21,6 @@ import {
 import PageHero from '../components/ui/PageHero'
 import { WhatsAppIcon } from '../components/brand/SocialIcons'
 import { useSiteConfig } from '../context/useSiteConfig'
-import { isSupabaseConfigured } from '../lib/supabase'
 import {
   isValidEmail,
   isValidPhone,
@@ -56,7 +55,6 @@ export default function ExaminationArrangementsPage() {
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionResult, setSubmissionResult] = useState(null)
-  const [allowStagingTest, setAllowStagingTest] = useState(false)
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -132,7 +130,6 @@ export default function ExaminationArrangementsPage() {
 
     const result = await submitServiceInquiry({
       serviceType: 'examination-arrangements',
-      prefix: 'EXM',
       formData: {
         fullName: formData.fullName,
         email: formData.email,
@@ -142,7 +139,6 @@ export default function ExaminationArrangementsPage() {
         message: formData.message,
       },
       file: selectedFile,
-      allowStagingPreview: allowStagingTest,
     })
 
     setIsSubmitting(false)
@@ -186,31 +182,6 @@ export default function ExaminationArrangementsPage() {
 
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="lg:col-span-8 space-y-6">
-              {!isSupabaseConfigured && (
-                <div className="rounded-[24px] border border-amber-400/40 bg-amber-500/10 p-5 text-sm">
-                  <div className="flex items-start gap-3">
-                    <AlertCircle className="size-5 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <h3 className="font-heading text-sm font-bold text-[var(--text-heading)]">
-                        Backend Storage Connection Status: Standby
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted-ui)]">
-                        Live Supabase credentials are not detected locally. Enable Local Staging Test Mode to preview validation and reference confirmation.
-                      </p>
-                      <label className="mt-3 inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer text-xs font-semibold text-[var(--text-heading)]">
-                        <input
-                          type="checkbox"
-                          checked={allowStagingTest}
-                          onChange={(e) => setAllowStagingTest(e.target.checked)}
-                          className="check-input"
-                        />
-                        <span>Enable Local Staging Test Mode</span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {submissionResult && submissionResult.success ? (
                 <div className="ui-panel p-8 sm:p-10 space-y-6">
                   <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
@@ -225,11 +196,6 @@ export default function ExaminationArrangementsPage() {
                       {submissionResult.referenceNumber}
                     </p>
                   </div>
-                  {submissionResult.isStagingPreview && (
-                    <p className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs font-medium">
-                      {submissionResult.message}
-                    </p>
-                  )}
                   <div className="space-y-2 border-t border-[var(--border-subtle)] pt-5 text-sm text-[var(--text-body)]">
                     <p>• Examination details: <strong>{formData.examDetails}</strong></p>
                     <p>• Target window: <strong>{formData.preferredDate}</strong></p>

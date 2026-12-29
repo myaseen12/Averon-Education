@@ -2,6 +2,12 @@
 
 This document specifies the database architecture, Row-Level Security (RLS) policies, storage access controls, and administrative provisioning procedures for **BZ Education**.
 
+## Current Setup Script
+
+For a fresh project or a manual SQL Editor setup, review and run `supabase/schema.sql` from the repository root. It creates the application tables, explicit API grants, RLS policies, and private upload buckets without dropping existing data. It also updates the known past workshop to “Date to be announced” and closes registration; no replacement date is invented.
+
+The timestamped files in `supabase/migrations/` are historical migrations. Do not run both the consolidated setup script and the historical migrations as separate fresh-project setup paths.
+
 ---
 
 ## 1. Database Schema Overview (Core Tables)

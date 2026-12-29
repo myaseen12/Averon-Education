@@ -28,7 +28,6 @@ import {
   isValidPhone,
   registerForWorkshop,
 } from '../lib/inquiryService'
-import { isSupabaseConfigured } from '../lib/supabase'
 import { fetchPublishedWorkshopById } from '../lib/supabaseService'
 import { usePageMeta } from '../lib/usePageMeta'
 
@@ -51,7 +50,6 @@ export default function WorkshopDetailPage() {
   const [regErrors, setRegErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [regResult, setRegResult] = useState(null)
-  const [allowStagingTest, setAllowStagingTest] = useState(false)
 
   usePageMeta(
     workshop
@@ -107,6 +105,10 @@ export default function WorkshopDetailPage() {
 
   const handleRegistrationSubmit = async (e) => {
     e.preventDefault()
+    if (workshop?.registrationOpen === false) {
+      setRegResult({ success: false, error: 'Registration is closed. The new date will be announced.' })
+      return
+    }
     if (!validateRegForm()) return
 
     setIsSubmitting(true)
@@ -117,7 +119,6 @@ export default function WorkshopDetailPage() {
       fullName: regData.fullName,
       email: regData.email,
       phone: regData.phone,
-      allowStagingPreview: allowStagingTest,
     })
 
     setIsSubmitting(false)
@@ -257,32 +258,12 @@ export default function WorkshopDetailPage() {
             {/* Registration Form */}
             <div className="lg:col-span-5">
               <div className="sticky top-24 space-y-5">
-                {!isSupabaseConfigured && (
-                  <div className="rounded-[24px] border border-amber-400/40 bg-amber-500/10 p-4 text-xs">
-                    <div className="flex items-start gap-2.5">
-                      <AlertCircle className="size-4 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
-                      <div>
-                        <p className="font-bold text-[var(--text-heading)]">
-                          Backend Database Status: Local Standby
-                        </p>
-                        <p className="mt-1 leading-relaxed text-[var(--text-muted-ui)]">
-                          Live credentials are not configured in <code>.env</code>. Enable Local Staging Test Mode to preview ticket confirmation.
-                        </p>
-                        <label className="mt-2 inline-flex min-h-[40px] items-center gap-2 cursor-pointer font-semibold text-[var(--text-heading)]">
-                          <input
-                            type="checkbox"
-                            checked={allowStagingTest}
-                            onChange={(e) => setAllowStagingTest(e.target.checked)}
-                            className="check-input"
-                          />
-                          <span>Enable Local Staging Test Mode</span>
-                        </label>
-                      </div>
-                    </div>
+                {workshop.registrationOpen === false ? (
+                  <div className="ui-panel p-7 space-y-3" role="status">
+                    <h3 className="type-title">Registration is closed</h3>
+                    <p className="type-small">Date to be announced. Please check back for an updated schedule.</p>
                   </div>
-                )}
-
-                {regResult && regResult.success ? (
+                ) : regResult && regResult.success ? (
                   <div className="ui-panel p-8 space-y-5">
                     <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
                       <CheckCircle2 className="size-7" aria-hidden="true" />
@@ -296,11 +277,6 @@ export default function WorkshopDetailPage() {
                         {regResult.referenceNumber}
                       </p>
                     </div>
-                    {regResult.isStagingPreview && (
-                      <p className="text-xs font-medium rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3">
-                        {regResult.message}
-                      </p>
-                    )}
                     <p className="text-xs text-[var(--text-body)] leading-relaxed">
                       Confirmation recorded for <strong>{regData.email}</strong>. Access details will follow prior to commencement.
                     </p>

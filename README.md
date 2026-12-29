@@ -129,21 +129,21 @@ The website is designed with **dual-engine architecture**:
    - Storage bucket: `inquiry-documents`
 
 ### Step 3: Configure Environment Variables
-1. In your local project root, duplicate `.env.example` and rename it to `.env`:
+1. In your local project root, duplicate `.env.example` and name the copy `.env.local`:
    ```bash
-   cp .env.example .env
+   cp .env.example .env.local
    ```
 2. In the Supabase dashboard, go to **Project Settings > API**.
 3. Copy the **Project URL** and the **publishable API key** (the legacy anon public key is also supported).
-4. Update your `.env` file:
+4. Update your `.env.local` file:
    ```env
    VITE_SUPABASE_URL=https://your-project-id.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_project_key
    ```
-5. Restart your local server (`npm run dev`). The application will instantly connect to Supabase.
+5. Restart your local server (`npm run dev`). The application will connect to Supabase.
 
 > [!CAUTION]
-> **Never** expose the `service_role` secret key in the frontend `.env` file. Only use a publishable key (or legacy anon public key). The application is secured via PostgreSQL Row Level Security (RLS).
+> **Never** place a `service_role` secret key in a `VITE_` variable or browser code. The optional Vercel media signer uses `SUPABASE_SERVICE_ROLE_KEY` only in its server runtime. The browser uses only the publishable key; PostgreSQL Row Level Security protects data.
 
 ---
 
@@ -152,18 +152,12 @@ The website is designed with **dual-engine architecture**:
 To prevent unauthorized public administrative registrations, public user registration is permanently disabled.
 
 ### Step 1: Provision the Initial Administrator
-Run the built-in secure procedure in the Supabase **SQL Editor**:
+After running `supabase/schema.sql`, create the first Auth user in Supabase Dashboard > Authentication > Users. Copy that user UUID, then insert the corresponding administrator profile in the Supabase SQL Editor:
 ```sql
-SELECT public.provision_initial_admin(
-  'admin@bzeducation.org',           -- Replace with official administrator email
-  'YourSecurePasswordHere123!',       -- Replace with a strong administrator password
-  'BZ Chief Administrator'           -- Full administrator name
-);
+INSERT INTO public.admin_profiles (id, email, full_name, role, is_active)
+VALUES ('AUTH_USER_UUID', 'admin@example.com', 'Administrator Name', 'super_admin', true);
 ```
-This procedure atomically:
-1. Creates the user in Supabase's encrypted `auth.users` table with password hashing.
-2. Auto-confirms the email address.
-3. Inserts the matching record into `admin_profiles` with `role = 'administrator'` and `is_active = true`.
+The Auth user UUID must match the new `admin_profiles.id`. Do not enable public sign-up.
 
 ### Step 2: Log In to the Admin Console
 1. Navigate to: `http://localhost:5173/admin`

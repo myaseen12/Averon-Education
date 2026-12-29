@@ -30,7 +30,6 @@ import {
   isValidPhone,
   registerForWorkshop,
 } from '../lib/inquiryService'
-import { isSupabaseConfigured } from '../lib/supabase'
 import { fetchPublishedWorkshops } from '../lib/supabaseService'
 import { usePageMeta } from '../lib/usePageMeta'
 
@@ -54,13 +53,12 @@ export default function WorkshopsPage() {
     fullName: '',
     email: '',
     phone: '',
-    workshopId: publishedWorkshops[0]?.id || '',
+    workshopId: publishedWorkshops.find((workshop) => workshop.registrationOpen !== false)?.id || '',
     honeypot: '',
   })
   const [regErrors, setRegErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [regResult, setRegResult] = useState(null)
-  const [allowStagingTest, setAllowStagingTest] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -69,11 +67,16 @@ export default function WorkshopsPage() {
       const res = await fetchPublishedWorkshops()
       if (isMounted && res.data) {
         setWorkshops(res.data)
-        if (res.data.length > 0) {
-          setRegData((prev) =>
-            prev.workshopId ? prev : { ...prev, workshopId: res.data[0].id }
+        setRegData((prev) => {
+          const currentIsOpen = res.data.some(
+            (workshop) => workshop.id === prev.workshopId && workshop.registrationOpen !== false
           )
-        }
+          const nextOpenWorkshop = res.data.find((workshop) => workshop.registrationOpen !== false)
+          return {
+            ...prev,
+            workshopId: currentIsOpen ? prev.workshopId : nextOpenWorkshop?.id || '',
+          }
+        })
       }
       if (isMounted) setIsLoadingWorkshops(false)
     }
@@ -94,6 +97,7 @@ export default function WorkshopsPage() {
 
   const categories = ['All', 'Admissions', 'Academic Skills']
   const publishedOnly = workshops.filter((w) => w.isPublished === true)
+  const workshopsOpenForRegistration = workshops.filter((workshop) => workshop.registrationOpen !== false)
 
   const visibleWorkshops = publishedOnly.filter((w) => {
     const isArchived =
@@ -113,6 +117,8 @@ export default function WorkshopsPage() {
   }
 
   const handleSelectWorkshopToRegister = (workshopId) => {
+    const selected = workshops.find((workshop) => workshop.id === workshopId)
+    if (selected?.registrationOpen === false) return
     setRegData((prev) => ({ ...prev, workshopId }))
     const el = document.getElementById('register')
     if (el) {
@@ -136,6 +142,8 @@ export default function WorkshopsPage() {
     }
     if (!regData.workshopId) {
       newErrors.workshopId = 'Please select a workshop session.'
+    } else if (!workshopsOpenForRegistration.some((workshop) => workshop.id === regData.workshopId)) {
+      newErrors.workshopId = 'Registration is closed for this workshop.'
     }
     setRegErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -154,7 +162,6 @@ export default function WorkshopsPage() {
       fullName: regData.fullName,
       email: regData.email,
       phone: regData.phone,
-      allowStagingPreview: allowStagingTest,
     })
 
     setIsSubmitting(false)
@@ -313,13 +320,17 @@ export default function WorkshopsPage() {
                     >
                       View Workshop Details
                     </Button>
-                    <button
+                    {ws.registrationOpen === false ? (
+                      <span className="min-h-[44px] inline-flex items-center px-3 text-xs font-semibold text-[var(--text-muted-ui)]">
+                        Registration closed
+                      </span>
+                    ) : <button
                       type="button"
                       onClick={() => handleSelectWorkshopToRegister(ws.id)}
                       className="min-h-[44px] px-3 text-xs font-bold text-[var(--color-blue)] dark:text-[var(--color-yellow)] hover:underline cursor-pointer"
                     >
                       Quick Register ↓
-                    </button>
+                    </button>}
                   </div>
                 </article>
               ))}
@@ -372,32 +383,12 @@ export default function WorkshopsPage() {
             align="center"
           />
 
-          {!isSupabaseConfigured && (
-            <div className="mt-8 rounded-[24px] border border-amber-400/40 bg-amber-500/10 p-5 text-sm">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="size-5 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
-                <div>
-                  <h4 className="font-heading text-sm font-bold text-[var(--text-heading)]">
-                    Backend Database Status: Local Standby
-                  </h4>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted-ui)]">
-                    Live Supabase credentials are not detected locally. Enable Local Staging Test Mode to preview validation and ticket code output.
-                  </p>
-                  <label className="mt-3 inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer text-xs font-semibold text-[var(--text-heading)]">
-                    <input
-                      type="checkbox"
-                      checked={allowStagingTest}
-                      onChange={(e) => setAllowStagingTest(e.target.checked)}
-                      className="check-input"
-                    />
-                    <span>Enable Local Staging Test Mode</span>
-                  </label>
-                </div>
-              </div>
+          {workshopsOpenForRegistration.length === 0 ? (
+            <div className="mt-8 ui-panel p-8 text-center" role="status">
+              <h3 className="type-title">No workshop registrations are currently open</h3>
+              <p className="type-small mt-2">Please check back for a confirmed date.</p>
             </div>
-          )}
-
-          {regResult && regResult.success ? (
+          ) : regResult && regResult.success ? (
             <div className="mt-8 ui-panel p-8 sm:p-10 space-y-6">
               <div className="flex size-14 items-center justify-center rounded-2xl bg-[var(--color-blue-soft)] text-[var(--color-blue)] dark:text-[var(--color-yellow)]">
                 <CheckCircle2 className="size-8" aria-hidden="true" />
@@ -414,11 +405,6 @@ export default function WorkshopsPage() {
                 </p>
               </div>
 
-              {regResult.isStagingPreview && (
-                <p className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs font-medium text-[var(--text-heading)]">
-                  {regResult.message}
-                </p>
-              )}
 
               <div className="space-y-2 text-sm text-[var(--text-body)] border-t border-[var(--border-subtle)] pt-4">
                 <p>• Confirmation email recorded for <strong>{regData.email}</strong>.</p>
@@ -434,7 +420,7 @@ export default function WorkshopsPage() {
                     fullName: '',
                     email: '',
                     phone: '',
-                    workshopId: publishedWorkshops[0]?.id || '',
+                    workshopId: workshopsOpenForRegistration[0]?.id || '',
                     honeypot: '',
                   })
                 }}
@@ -471,7 +457,7 @@ export default function WorkshopsPage() {
                   name="workshopId"
                   value={regData.workshopId}
                   onChange={handleInputChange}
-                  options={workshops.map((w) => ({
+                  options={workshopsOpenForRegistration.map((w) => ({
                     value: w.id,
                     label: `${w.title} (${w.date || 'Scheduled Date'})`,
                   }))}

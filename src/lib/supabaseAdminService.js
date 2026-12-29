@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase.js'
+import { resolveMediaImageUrl } from './supabaseService.js'
 
 export const ADMIN_TABLE_MAP = {
   admissionRequests: 'admission_requests',
@@ -17,7 +18,7 @@ function requireSupabase() {
     return {
       ok: false,
       error:
-        'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment.',
+        'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local.',
     }
   }
   return { ok: true }
@@ -267,6 +268,7 @@ function mapSupabaseRow(collectionKey, item) {
       time: item.time_slot || '',
       registeredCount: item.registered_count || 0,
       isPublished: item.is_published ?? item.status === 'Published',
+      registrationOpen: item.registration_open ?? true,
       imageUrl: item.image_url || '',
       fullDetails: item.full_details || '',
       agenda: Array.isArray(item.agenda) ? item.agenda : [],
@@ -480,6 +482,7 @@ export async function createAdminRecord(collectionKey, formData) {
         capacity: Number(formData.capacity) || 30,
         status,
         is_published: status === 'Published',
+        registration_open: formData.registrationOpen !== undefined ? formData.registrationOpen : true,
         description: formData.description || '',
         full_details: formData.fullDetails || formData.description || '',
         image_url: formData.imageUrl || '',
@@ -563,6 +566,7 @@ export async function updateAdminRecord(collectionKey, dbId, formData) {
         capacity: Number(formData.capacity) || 30,
         status,
         is_published: status === 'Published',
+        registration_open: formData.registrationOpen !== false,
         description: formData.description || '',
         full_details: formData.fullDetails || formData.description || '',
         image_url: formData.imageUrl || '',
@@ -682,21 +686,20 @@ export async function listMediaFiles(folder = '') {
 
     if (error) return { success: false, error: error.message, files: [] }
 
-    const files = (data || [])
+    const files = await Promise.all((data || [])
       .filter((item) => item.name && !item.name.startsWith('.empty'))
-      .map((item) => {
+      .map(async (item) => {
         const fullPath = folder ? `${folder}/${item.name}` : item.name
-        const { data: pub } = supabase.storage.from('media-library').getPublicUrl(fullPath)
         return {
           id: item.id || fullPath,
           name: item.name,
           path: fullPath,
-          publicUrl: pub?.publicUrl || '',
+          signedUrl: await resolveMediaImageUrl(fullPath),
           size: item.metadata?.size || 0,
           mimeType: item.metadata?.mimetype || 'image/*',
           createdAt: item.created_at || '',
         }
-      })
+      }))
 
     return { success: true, files }
   } catch (err) {
@@ -742,7 +745,7 @@ export async function uploadMediaFile(file, folder = 'general') {
 
     if (error) return { success: false, error: error.message }
 
-    const { data: pub } = supabase.storage.from('media-library').getPublicUrl(filePath)
+    const signedUrl = await resolveMediaImageUrl(filePath)
 
     await logAdminActivity({
       action: 'MEDIA_UPLOADED',
@@ -756,7 +759,7 @@ export async function uploadMediaFile(file, folder = 'general') {
       file: {
         name: file.name,
         path: filePath,
-        publicUrl: pub?.publicUrl || '',
+        signedUrl,
       },
     }
   } catch (err) {

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { X, Upload, AlertCircle, Image as ImageIcon } from 'lucide-react'
 import { Button, Input, Textarea, Select } from '../ui'
 import { uploadMediaFile } from '../../lib/supabaseAdminService'
+import { resolveMediaImageUrl } from '../../lib/supabaseService'
 
 function getInitialFormValues(type, initialData) {
   if (initialData) {
@@ -21,6 +22,7 @@ function getInitialFormValues(type, initialData) {
       location: 'Interactive Virtual Classroom',
       capacity: 30,
       status: 'Published',
+      registrationOpen: true,
       imageUrl: '',
       description: '',
       fullDetails: '',
@@ -65,6 +67,17 @@ export default function AdminFormModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [imagePreviewUrl, setImagePreviewUrl] = useState('')
+
+  useEffect(() => {
+    let active = true
+    resolveMediaImageUrl(formData.imageUrl).then((url) => {
+      if (active) setImagePreviewUrl(url)
+    })
+    return () => {
+      active = false
+    }
+  }, [formData.imageUrl])
 
   if (!isOpen) return null
 
@@ -97,11 +110,12 @@ export default function AdminFormModal({
     const res = await uploadMediaFile(file, folder)
     setIsUploadingImage(false)
 
-    if (res.success && res.file?.publicUrl) {
+    if (res.success && res.file?.path) {
       setFormData((prev) => ({
         ...prev,
-        imageUrl: res.file.publicUrl,
+        imageUrl: res.file.path,
       }))
+      setImagePreviewUrl(res.file.signedUrl || '')
     } else {
       setSubmitError(res.error || 'Failed to upload image to Supabase Storage.')
     }
@@ -204,6 +218,18 @@ export default function AdminFormModal({
                 />
               </div>
 
+              <label className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-semibold text-[var(--text-heading)]">
+                <input
+                  type="checkbox"
+                  name="registrationOpen"
+                  checked={formData.registrationOpen !== false}
+                  onChange={handleChange}
+                  className="check-input"
+                  disabled={isSubmitting}
+                />
+                <span>Registration is open</span>
+              </label>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   label="Date Label"
@@ -290,7 +316,7 @@ export default function AdminFormModal({
                 {formData.imageUrl && (
                   <div className="border border-line bg-white p-2">
                     <img
-                      src={formData.imageUrl}
+                      src={imagePreviewUrl}
                       alt="Workshop preview"
                       className="h-32 w-full object-cover"
                     />
@@ -423,7 +449,7 @@ export default function AdminFormModal({
                 {formData.imageUrl && (
                   <div className="border border-line bg-white p-2">
                     <img
-                      src={formData.imageUrl}
+                      src={imagePreviewUrl}
                       alt="Announcement cover preview"
                       className="h-32 w-full object-cover"
                     />

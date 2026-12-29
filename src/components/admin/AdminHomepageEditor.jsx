@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Layout,
   Save,
@@ -17,6 +17,7 @@ import {
 import { Button, Input, Textarea } from '../ui'
 import { DEFAULT_SITE_CONFIG } from '../../lib/site'
 import { uploadMediaFile } from '../../lib/supabaseAdminService'
+import { resolveMediaImageUrl } from '../../lib/supabaseService'
 
 export default function AdminHomepageEditor({ settings, onSaveSettings }) {
   const [formData, setFormData] = useState({
@@ -49,6 +50,20 @@ export default function AdminHomepageEditor({ settings, onSaveSettings }) {
   const [uploadingField, setUploadingField] = useState('')
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [imagePreviews, setImagePreviews] = useState({})
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      resolveMediaImageUrl(formData.heroImageUrl),
+      resolveMediaImageUrl(formData.aboutImageUrl),
+    ]).then(([heroImageUrl, aboutImageUrl]) => {
+      if (active) setImagePreviews({ heroImageUrl, aboutImageUrl })
+    })
+    return () => {
+      active = false
+    }
+  }, [formData.heroImageUrl, formData.aboutImageUrl])
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -67,8 +82,9 @@ export default function AdminHomepageEditor({ settings, onSaveSettings }) {
     setUploadingField(fieldName)
     const res = await uploadMediaFile(file, 'homepage')
     setUploadingField('')
-    if (res.success && res.file?.publicUrl) {
-      setFormData((prev) => ({ ...prev, [fieldName]: res.file.publicUrl }))
+    if (res.success && res.file?.path) {
+      setFormData((prev) => ({ ...prev, [fieldName]: res.file.path }))
+      setImagePreviews((prev) => ({ ...prev, [fieldName]: res.file.signedUrl || '' }))
     } else {
       setSaveError(res.error || 'Failed to upload image.')
     }
@@ -238,7 +254,7 @@ export default function AdminHomepageEditor({ settings, onSaveSettings }) {
             />
             {formData.heroImageUrl && (
               <img
-                src={formData.heroImageUrl}
+                src={imagePreviews.heroImageUrl || ''}
                 alt="Hero preview"
                 className="h-36 w-full max-w-md object-cover border border-line bg-white p-1"
               />

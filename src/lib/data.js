@@ -150,12 +150,13 @@ export const publishedWorkshops = [
       'A structured workshop covering personal statement structuring, academic tone, and application document organization.',
     fullDetails:
       'This interactive seminar equips students with actionable techniques to articulate their academic motivations clearly. Participants will analyze successful application structures, understand admissions criteria, and learn how to present extracurricular achievements without exaggeration.',
-    date: '12 December 2026',
+    date: 'Date to be announced',
     time: '2:00 PM – 4:00 PM (GMT)',
     format: 'Online Mode',
     location: 'Interactive Virtual Classroom (Zoom Link upon registration)',
     capacity: '30 Seats',
-    status: 'Open for Registration',
+    status: 'Registration Closed',
+    registrationOpen: false,
     agenda: [
       'Understanding University Admissions Criteria and Faculty Benchmarks',
       'Structuring the Personal Statement: Narrative vs. Academic Depth',

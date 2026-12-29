@@ -4,7 +4,6 @@ import Button from './Button'
 import { Checkbox, FormPanel, Input, Select, Textarea } from './Form'
 import { useSiteConfig } from '../../context/useSiteConfig'
 import { isValidEmail, isValidPhone, submitServiceInquiry } from '../../lib/inquiryService'
-import { isSupabaseConfigured } from '../../lib/supabase'
 
 /**
  * Reusable accessible educational inquiry form connected to Supabase (`contact_messages`).
@@ -40,7 +39,6 @@ export default function ContactInquiryForm({
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionResult, setSubmissionResult] = useState(null)
-  const [allowStagingTest, setAllowStagingTest] = useState(false)
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -105,7 +103,6 @@ export default function ContactInquiryForm({
 
     const result = await submitServiceInquiry({
       serviceType: 'general-contact',
-      prefix: 'CNT',
       formData: {
         fullName: formData.fullName,
         email: formData.email,
@@ -113,7 +110,6 @@ export default function ContactInquiryForm({
         subject: `[${formData.serviceInterest}] ${formData.subject}`,
         message: formData.message,
       },
-      allowStagingPreview: allowStagingTest,
     })
 
     setIsSubmitting(false)
@@ -157,12 +153,6 @@ export default function ContactInquiryForm({
             {submissionResult.referenceNumber}
           </p>
         </div>
-
-        {submissionResult.isStagingPreview && (
-          <p className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs font-medium text-[var(--text-heading)]">
-            {submissionResult.message}
-          </p>
-        )}
 
         <ul className="space-y-2.5 border-t border-[var(--border-subtle)] pt-5 text-sm text-[var(--text-body)]">
           <li>
@@ -208,31 +198,6 @@ export default function ContactInquiryForm({
 
   return (
     <div className="space-y-5">
-      {!isSupabaseConfigured && (
-        <div className="rounded-[24px] border border-amber-400/40 bg-amber-500/10 p-5 text-sm text-[var(--text-body)]">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="size-5 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
-            <div>
-              <h4 className="font-heading text-sm font-bold text-[var(--text-heading)]">
-                Backend Storage Status: Local Standby
-              </h4>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted-ui)]">
-                Live Supabase credentials are not configured in this local environment. Enable Local Staging Test Mode below to preview validation and reference confirmation, or configure <code>.env</code> for live PostgreSQL persistence.
-              </p>
-              <label className="mt-3 inline-flex min-h-[44px] items-center gap-2.5 cursor-pointer text-xs font-semibold text-[var(--text-heading)]">
-                <input
-                  type="checkbox"
-                  checked={allowStagingTest}
-                  onChange={(e) => setAllowStagingTest(e.target.checked)}
-                  className="check-input"
-                />
-                <span>Enable Local Staging Test Mode</span>
-              </label>
-            </div>
-          </div>
-        </div>
-      )}
-
       <FormPanel onSubmit={handleSubmit} noValidate>
         <div className="border-b border-[var(--border-subtle)] pb-4">
           <h3 className="type-title">{title}</h3>

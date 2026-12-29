@@ -65,27 +65,23 @@ npm run preview
 
 ## 4. Supabase Backend Setup & Database Migration
 
-BZ Education includes a production PostgreSQL schema and private document storage architecture located in:
-`supabase/migrations/20261125000000_initial_schema.sql`
+BZ Education includes a consolidated PostgreSQL schema and private storage setup in `supabase/schema.sql`.
 
 ### Connecting Your Supabase Project
 1. Log in to [Supabase](https://supabase.com) and create a project.
-2. In the Supabase **SQL Editor**, paste and run the contents of `supabase/migrations/20261125000000_initial_schema.sql`.
-3. In your local project, copy `.env.example` to `.env`:
+2. Review `supabase/schema.sql`; run it in the Supabase **SQL Editor** after confirming the contents.
+3. In your local project, copy `.env.example` to `.env.local`:
    ```env
-   VITE_SUPABASE_URL=https://your-project.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-anon-key-here
+  VITE_SUPABASE_URL=https://your-project.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_project_key
    ```
 4. Restart Vite (`npm run dev`).
 
 ### Creating the First Administrator
-Execute in the Supabase SQL Editor:
+Create the first user in Supabase Dashboard > Authentication > Users, then add its matching `admin_profiles` row in the SQL Editor:
 ```sql
-SELECT public.provision_initial_admin(
-  'admin@bzeducation.org',
-  'YourSecurePasswordHere123!',
-  'BZ Chief Administrator'
-);
+INSERT INTO public.admin_profiles (id, email, full_name, role, is_active)
+VALUES ('AUTH_USER_UUID', 'admin@example.com', 'Administrator Name', 'super_admin', true);
 ```
 
 ### Accessing the Protected Admin Portal

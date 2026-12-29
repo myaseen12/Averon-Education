@@ -22,6 +22,62 @@ export const TABLE_MAP = {
   siteSettings: 'site_settings',
 }
 
+const MEDIA_BUCKET = 'media-library'
+const MEDIA_SIGNED_URL_TTL_SECONDS = 3600
+
+function getMediaStoragePath(imageReference) {
+  if (!imageReference || typeof imageReference !== 'string') return ''
+  const value = imageReference.trim()
+  if (!value) return ''
+
+  if (!/^https?:\/\//i.test(value)) return value
+
+  try {
+    const url = new URL(value)
+    const match = url.pathname.match(/\/storage\/v1\/object\/(?:public|sign)\/media-library\/(.+)$/)
+    return match ? decodeURIComponent(match[1]) : ''
+  } catch {
+    return ''
+  }
+}
+
+export async function resolveMediaImageUrl(imageReference) {
+  if (!imageReference) return ''
+
+  const value = String(imageReference).trim()
+  if (!value) return ''
+
+  const storagePath = getMediaStoragePath(value)
+  if (!storagePath) return value
+  if (!isSupabaseConfigured || !supabase) return ''
+
+  try {
+    const { data, error } = await supabase.storage
+      .from(MEDIA_BUCKET)
+      .createSignedUrl(storagePath, MEDIA_SIGNED_URL_TTL_SECONDS)
+    if (!error && data?.signedUrl) return data.signedUrl
+  } catch {
+    // Public pages use the server-only signer when the anonymous role cannot sign.
+  }
+
+  try {
+    const response = await fetch('/api/media-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: storagePath }),
+    })
+    if (!response.ok) return ''
+    const result = await response.json()
+    return result.signedUrl || ''
+  } catch {
+    return ''
+  }
+}
+
+function getStoredMediaReference(imageReference) {
+  return getMediaStoragePath(imageReference) || imageReference || ''
+}
+
 /**
  * Uploads an applicant file to the private 'inquiry-documents' Supabase bucket.
  * Restricts file types to PDF, DOCX, TXT, RTF, PNG, JPG and max 10MB.
@@ -73,7 +129,7 @@ export async function submitAdmissionToSupabase({ formData, file = null }) {
     return {
       success: false,
       referenceNumber,
-      error: 'Supabase database is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.',
+      error: 'We could not submit your request. Please try again later.',
     }
   }
 
@@ -88,7 +144,7 @@ export async function submitAdmissionToSupabase({ formData, file = null }) {
   }
 
   try {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('admission_requests')
       .insert([
         {
@@ -99,10 +155,8 @@ export async function submitAdmissionToSupabase({ formData, file = null }) {
           program_subject: formData.programSubject.trim(),
           message: formData.message.trim(),
           document_path: documentPath,
-          status: 'Pending',
         },
       ])
-      .select()
 
     if (error) {
       return { success: false, referenceNumber, error: error.message }
@@ -111,7 +165,6 @@ export async function submitAdmissionToSupabase({ formData, file = null }) {
     return {
       success: true,
       referenceNumber,
-      data: data?.[0],
       message: 'Your admission inquiry has been recorded in the BZ Education database.',
     }
   } catch (err) {
@@ -133,7 +186,7 @@ export async function submitAssignmentToSupabase({ formData, file = null }) {
     return {
       success: false,
       referenceNumber,
-      error: 'Supabase database is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.',
+      error: 'We could not submit your request. Please try again later.',
     }
   }
 
@@ -147,7 +200,7 @@ export async function submitAssignmentToSupabase({ formData, file = null }) {
   }
 
   try {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('assignment_requests')
       .insert([
         {
@@ -161,10 +214,8 @@ export async function submitAssignmentToSupabase({ formData, file = null }) {
           help_type: formData.helpType || 'Feedback',
           message: formData.message.trim(),
           document_path: documentPath,
-          status: 'Pending',
         },
       ])
-      .select()
 
     if (error) {
       return { success: false, referenceNumber, error: error.message }
@@ -173,7 +224,6 @@ export async function submitAssignmentToSupabase({ formData, file = null }) {
     return {
       success: true,
       referenceNumber,
-      data: data?.[0],
       message: 'Your assignment support request has been recorded in the BZ Education database.',
     }
   } catch (err) {
@@ -195,7 +245,7 @@ export async function submitExamInquiryToSupabase({ formData, file = null }) {
     return {
       success: false,
       referenceNumber,
-      error: 'Supabase database is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.',
+      error: 'We could not submit your request. Please try again later.',
     }
   }
 
@@ -209,7 +259,7 @@ export async function submitExamInquiryToSupabase({ formData, file = null }) {
       documentPath = uploadRes.path
     }
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('examination_inquiries')
       .insert([
         {
@@ -221,14 +271,12 @@ export async function submitExamInquiryToSupabase({ formData, file = null }) {
           preferred_date: formData.preferredDate || null,
           message: formData.message || '',
           document_path: documentPath,
-          status: 'Pending',
         },
       ])
-      .select()
 
     if (error) {
       // Graceful fallback to service_requests if table not yet migrated
-      const fallback = await supabase
+      const { error: fallbackError } = await supabase
         .from('service_requests')
         .insert([
           {
@@ -243,18 +291,15 @@ export async function submitExamInquiryToSupabase({ formData, file = null }) {
               message: formData.message,
             },
             document_path: documentPath,
-            status: 'Pending',
           },
         ])
-        .select()
 
-      if (fallback.error) {
+      if (fallbackError) {
         return { success: false, referenceNumber, error: error.message }
       }
       return {
         success: true,
         referenceNumber,
-        data: fallback.data?.[0],
         message: 'Your examination inquiry has been recorded in the BZ Education database.',
       }
     }
@@ -262,7 +307,6 @@ export async function submitExamInquiryToSupabase({ formData, file = null }) {
     return {
       success: true,
       referenceNumber,
-      data: data?.[0],
       message: 'Your examination coordination inquiry has been recorded in the BZ Education database.',
     }
   } catch (err) {
@@ -284,12 +328,12 @@ export async function submitContactToSupabase({ formData }) {
     return {
       success: false,
       referenceNumber,
-      error: 'Supabase database is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.',
+      error: 'We could not submit your request. Please try again later.',
     }
   }
 
   try {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('contact_messages')
       .insert([
         {
@@ -299,10 +343,8 @@ export async function submitContactToSupabase({ formData }) {
           phone: formData.phone?.trim() || '',
           subject: formData.subject.trim(),
           message: formData.message.trim(),
-          status: 'Pending',
         },
       ])
-      .select()
 
     if (error) {
       return { success: false, referenceNumber, error: error.message }
@@ -311,7 +353,6 @@ export async function submitContactToSupabase({ formData }) {
     return {
       success: true,
       referenceNumber,
-      data: data?.[0],
       message: 'Your inquiry message has been recorded in the BZ Education database.',
     }
   } catch (err) {
@@ -333,12 +374,12 @@ export async function registerWorkshopInSupabase({ workshopId, fullName, email, 
     return {
       success: false,
       ticketCode,
-      error: 'Supabase database is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.',
+      error: 'We could not submit your registration. Please try again later.',
     }
   }
 
   try {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('workshop_registrations')
       .insert([
         {
@@ -347,10 +388,8 @@ export async function registerWorkshopInSupabase({ workshopId, fullName, email, 
           full_name: fullName.trim(),
           email: email.trim().toLowerCase(),
           phone: phone.trim(),
-          status: 'Confirmed',
         },
       ])
-      .select()
 
     if (error) {
       return { success: false, ticketCode, error: error.message }
@@ -359,7 +398,6 @@ export async function registerWorkshopInSupabase({ workshopId, fullName, email, 
     return {
       success: true,
       ticketCode,
-      data: data?.[0],
       message: 'Your workshop registration ticket has been confirmed.',
     }
   } catch (err) {
@@ -386,6 +424,7 @@ export function mapDatabaseWorkshop(row) {
     location: row.location || 'Interactive Virtual Classroom',
     format: row.format || 'Online Mode',
     isPublished: row.is_published ?? (row.status === 'Published'),
+    registrationOpen: row.registration_open ?? true,
     status: row.status,
     capacity: row.capacity || 30,
     registeredCount: row.registered_count || 0,
@@ -436,7 +475,14 @@ export async function fetchPublishedWorkshops() {
         .order('created_at', { ascending: false })
 
       if (!error && data && data.length > 0) {
-        return { data: data.map(mapDatabaseWorkshop), error: null, isRemote: true }
+        const workshops = await Promise.all(
+          data.map(async (row) => {
+            const workshop = mapDatabaseWorkshop(row)
+            workshop.imageUrl = await resolveMediaImageUrl(workshop.imageUrl)
+            return workshop
+          })
+        )
+        return { data: workshops, error: null, isRemote: true }
       }
     } catch (err) {
       console.warn('Supabase workshops fetch error, using fallback:', err.message)
@@ -465,7 +511,9 @@ export async function fetchPublishedWorkshopById(id) {
       }
       const { data, error } = await query.maybeSingle()
       if (!error && data) {
-        return { data: mapDatabaseWorkshop(data), error: null, isRemote: true }
+        const workshop = mapDatabaseWorkshop(data)
+        workshop.imageUrl = await resolveMediaImageUrl(workshop.imageUrl)
+        return { data: workshop, error: null, isRemote: true }
       }
     } catch (err) {
       console.warn('Supabase fetch workshop by id error:', err.message)
@@ -490,7 +538,14 @@ export async function fetchPublishedAnnouncements() {
         .order('publication_date', { ascending: false })
 
       if (!error && data && data.length > 0) {
-        return { data: data.map(mapDatabaseAnnouncement), error: null, isRemote: true }
+        const announcements = await Promise.all(
+          data.map(async (row) => {
+            const announcement = mapDatabaseAnnouncement(row)
+            announcement.imageUrl = await resolveMediaImageUrl(announcement.imageUrl)
+            return announcement
+          })
+        )
+        return { data: announcements, error: null, isRemote: true }
       }
     } catch (err) {
       console.warn('Supabase announcements fetch error, using fallback:', err.message)
@@ -519,7 +574,9 @@ export async function fetchPublishedAnnouncementById(id) {
       }
       const { data, error } = await query.maybeSingle()
       if (!error && data) {
-        return { data: mapDatabaseAnnouncement(data), error: null, isRemote: true }
+        const announcement = mapDatabaseAnnouncement(data)
+        announcement.imageUrl = await resolveMediaImageUrl(announcement.imageUrl)
+        return { data: announcement, error: null, isRemote: true }
       }
     } catch (err) {
       console.warn('Supabase fetch announcement by id error:', err.message)
@@ -591,11 +648,11 @@ export async function fetchRemoteSiteSettings() {
             heroSubheading: data.hero_subheading || '',
             heroPrimaryCta: data.hero_primary_cta || '',
             heroSecondaryCta: data.hero_secondary_cta || '',
-            heroImageUrl: data.hero_image_url || '',
+            heroImageUrl: await resolveMediaImageUrl(data.hero_image_url || ''),
             aboutHeading: data.about_heading || '',
             aboutDescription: data.about_description || '',
             aboutMission: data.about_mission || '',
-            aboutImageUrl: data.about_image_url || '',
+            aboutImageUrl: await resolveMediaImageUrl(data.about_image_url || ''),
             admissionSummary: data.admission_summary || '',
             assignmentSummary: data.assignment_summary || '',
             examinationSummary: data.examination_summary || '',
@@ -679,10 +736,10 @@ export async function updateRemoteSiteSettings(settings) {
 
     const extendedPayload = {
       ...basePayload,
-      hero_image_url: settings.heroImageUrl ?? '',
+      hero_image_url: getStoredMediaReference(settings.heroImageUrl),
       about_heading: settings.aboutHeading ?? '',
       about_description: settings.aboutDescription ?? '',
-      about_image_url: settings.aboutImageUrl ?? '',
+      about_image_url: getStoredMediaReference(settings.aboutImageUrl),
       admission_summary: settings.admissionSummary ?? '',
       assignment_summary: settings.assignmentSummary ?? '',
       examination_summary: settings.examinationSummary ?? '',

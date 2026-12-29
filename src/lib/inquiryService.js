@@ -90,66 +90,57 @@ export function generateReferenceNumber(prefix = 'INQ') {
 
 /**
  * Submits a service inquiry.
- * Respects backend connectivity: does not claim success when backend is offline
- * unless explicitly testing via local staging preview.
+ * Returns success only after Supabase confirms the submission.
  */
 export async function submitServiceInquiry({
   serviceType,
-  prefix = 'INQ',
   formData,
   file = null,
-  allowStagingPreview = false,
 }) {
   // Duplicate submission check
   const submissionKey = `${serviceType}:${formData.email?.toLowerCase().trim()}:${formData.fullName?.trim()}`
   if (isDuplicateSubmission(submissionKey)) {
     return {
       success: false,
-      backendConnected: isSupabaseConfigured,
       error: 'A duplicate inquiry was recently received from this email. Please wait a moment before submitting again.',
     }
   }
 
-  const referenceNumber = generateReferenceNumber(prefix)
-
   // 1. If backend is configured, perform live database and storage operations via dedicated service functions
   if (isSupabaseConfigured) {
-    if (serviceType === 'admission-assistance') {
-      const res = await submitAdmissionToSupabase({ formData, file })
-      return { ...res, backendConnected: true }
+    try {
+      let result
+      if (serviceType === 'admission-assistance') {
+        result = await submitAdmissionToSupabase({ formData, file })
+      } else if (serviceType === 'assignment-support') {
+        result = await submitAssignmentToSupabase({ formData, file })
+      } else if (serviceType === 'general-contact') {
+        result = await submitContactToSupabase({ formData })
+      } else {
+        result = await submitExamInquiryToSupabase({ formData, file })
+      }
+
+      return result.success
+        ? { ...result, backendConnected: true }
+        : {
+            success: false,
+            backendConnected: true,
+            error: 'We could not submit your request. Please try again later.',
+          }
+    } catch {
+      return {
+        success: false,
+        backendConnected: true,
+        error: 'We could not submit your request. Please try again later.',
+      }
     }
-    if (serviceType === 'assignment-support') {
-      const res = await submitAssignmentToSupabase({ formData, file })
-      return { ...res, backendConnected: true }
-    }
-    if (serviceType === 'general-contact') {
-      const res = await submitContactToSupabase({ formData })
-      return { ...res, backendConnected: true }
-    }
-    const res = await submitExamInquiryToSupabase({ formData, file })
-    return { ...res, backendConnected: true }
   }
 
-  // 2. If backend is NOT configured:
-  // "Do not claim success when backend is not connected."
-  if (allowStagingPreview) {
-    // Staging simulation for developer review only
-    return {
-      success: true,
-      backendConnected: false,
-      isStagingPreview: true,
-      referenceNumber,
-      message:
-        'Local Staging Preview: All form validations passed. In live production with Supabase configured, this inquiry is stored in your secure cluster.',
-    }
-  }
-
-  // Clean, truthful failure state informing user of offline backend
   return {
     success: false,
     backendConnected: false,
     error:
-      'Backend storage is not connected. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment to enable live database storage and document uploads.',
+      'We could not submit your request. Please try again later.',
   }
 }
 
@@ -162,7 +153,6 @@ export async function registerForWorkshop({
   fullName,
   email,
   phone,
-  allowStagingPreview = false,
 }) {
   const regKey = `ws:${workshopId}:${email?.toLowerCase().trim()}`
   if (isDuplicateSubmission(regKey)) {
@@ -177,28 +167,30 @@ export async function registerForWorkshop({
 
   // Live Supabase integration if configured
   if (isSupabaseConfigured) {
-    const result = await registerWorkshopInSupabase({
-      workshopId,
-      fullName,
-      email,
-      phone,
-    })
-    return {
-      ...result,
-      backendConnected: true,
-      referenceNumber: result.ticketCode || referenceNumber,
-    }
-  }
-
-  // Standby handling if backend is not configured
-  if (allowStagingPreview) {
-    return {
-      success: true,
-      backendConnected: false,
-      isStagingPreview: true,
-      referenceNumber,
-      message:
-        'Local Staging Preview: Workshop registration validation passed. In production, this record is stored in Supabase.',
+    try {
+      const result = await registerWorkshopInSupabase({
+        workshopId,
+        fullName,
+        email,
+        phone,
+      })
+      return result.success
+        ? {
+            ...result,
+            backendConnected: true,
+            referenceNumber: result.ticketCode || referenceNumber,
+          }
+        : {
+            success: false,
+            backendConnected: true,
+            error: 'We could not submit your registration. Please try again later.',
+          }
+    } catch {
+      return {
+        success: false,
+        backendConnected: true,
+        error: 'We could not submit your registration. Please try again later.',
+      }
     }
   }
 
@@ -206,6 +198,6 @@ export async function registerForWorkshop({
     success: false,
     backendConnected: false,
     error:
-      'Backend database is not connected. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment to enable live workshop registrations.',
+      'We could not submit your registration. Please try again later.',
   }
 }

@@ -56,7 +56,7 @@ export async function adminSignIn({ email, password }) {
       success: false,
       notConfigured: true,
       error:
-        'Supabase authentication is not configured. Provide VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env to authenticate.',
+        'Supabase authentication is not configured. Provide VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local to authenticate.',
     }
   }
 
