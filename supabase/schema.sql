@@ -225,9 +225,9 @@ create table if not exists public.site_settings (
   phone text default '03459364951',
   whatsapp_number text default '03459364951',
   whatsapp_country_code text default '92',
-  whatsapp_community_url text default '',
-  facebook_url text default '',
-  youtube_url text default '',
+  whatsapp_community_url text default 'https://chat.whatsapp.com/B4mM51TTH2fB0a1CBtSlgT',
+  facebook_url text default 'https://www.facebook.com/share/1L28BhZsWq/',
+  youtube_url text default 'https://youtube.com/@bakhtzada.6451?si=WSWuD6Z8L4FJuNG0',
   whatsapp_prefilled_message text default '',
   enable_whatsapp_contact boolean default true,
   enable_whatsapp_community boolean default true,
@@ -277,9 +277,15 @@ alter table public.site_settings add column if not exists footer_tagline text de
 alter table public.site_settings add column if not exists footer_copyright text default '';
 alter table public.site_settings add column if not exists faqs jsonb default '[]'::jsonb;
 alter table public.site_settings add column if not exists services_catalog jsonb default '[]'::jsonb;
-alter table public.site_settings add column if not exists youtube_url text default '';
+alter table public.site_settings add column if not exists whatsapp_community_url text default 'https://chat.whatsapp.com/B4mM51TTH2fB0a1CBtSlgT';
+alter table public.site_settings add column if not exists facebook_url text default 'https://www.facebook.com/share/1L28BhZsWq/';
+alter table public.site_settings add column if not exists youtube_url text default 'https://youtube.com/@bakhtzada.6451?si=WSWuD6Z8L4FJuNG0';
 alter table public.site_settings add column if not exists enable_youtube boolean default true;
 alter table public.site_settings add column if not exists enable_email boolean default true;
+alter table public.site_settings
+  alter column whatsapp_community_url set default 'https://chat.whatsapp.com/B4mM51TTH2fB0a1CBtSlgT',
+  alter column facebook_url set default 'https://www.facebook.com/share/1L28BhZsWq/',
+  alter column youtube_url set default 'https://youtube.com/@bakhtzada.6451?si=WSWuD6Z8L4FJuNG0';
 
 create table if not exists public.activity_logs (
   id uuid primary key default gen_random_uuid(),
@@ -651,9 +657,21 @@ grant usage on schema storage to anon, authenticated;
 grant insert on storage.objects to anon;
 grant select, insert, update, delete on storage.objects to authenticated;
 
-insert into public.site_settings (id, site_name, tagline)
-values ('default_config', 'BZ Education', 'Your Pathway to Achievement.')
-on conflict (id) do nothing;
+insert into public.site_settings as existing_settings (
+  id, site_name, tagline, whatsapp_community_url, facebook_url, youtube_url
+)
+values (
+  'default_config',
+  'BZ Education',
+  'Your Pathway to Achievement.',
+  'https://chat.whatsapp.com/B4mM51TTH2fB0a1CBtSlgT',
+  'https://www.facebook.com/share/1L28BhZsWq/',
+  'https://youtube.com/@bakhtzada.6451?si=WSWuD6Z8L4FJuNG0'
+)
+on conflict (id) do update set
+  whatsapp_community_url = coalesce(nullif(existing_settings.whatsapp_community_url, ''), excluded.whatsapp_community_url),
+  facebook_url = coalesce(nullif(existing_settings.facebook_url, ''), excluded.facebook_url),
+  youtube_url = coalesce(nullif(existing_settings.youtube_url, ''), excluded.youtube_url);
 
 -- Preserve the existing workshop details while closing registration until a new date is confirmed.
 insert into public.workshops (

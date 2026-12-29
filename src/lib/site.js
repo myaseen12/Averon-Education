@@ -94,6 +94,15 @@ export const DEFAULT_SITE_CONFIG = {
 
 const CONFIG_STORAGE_KEY = 'bz_education_site_config_v1'
 
+function restoreSocialLinkDefaults(config) {
+  return {
+    ...config,
+    whatsappCommunityUrl: config.whatsappCommunityUrl || DEFAULT_SITE_CONFIG.whatsappCommunityUrl,
+    facebookUrl: config.facebookUrl || DEFAULT_SITE_CONFIG.facebookUrl,
+    youtubeUrl: config.youtubeUrl || DEFAULT_SITE_CONFIG.youtubeUrl,
+  }
+}
+
 /**
  * Loads the active configuration from storage or falls back to defaults.
  */
@@ -101,7 +110,7 @@ export function getStoredSiteConfig() {
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY) || sessionStorage.getItem(CONFIG_STORAGE_KEY)
     if (raw) {
-      return { ...DEFAULT_SITE_CONFIG, ...JSON.parse(raw) }
+      return restoreSocialLinkDefaults({ ...DEFAULT_SITE_CONFIG, ...JSON.parse(raw) })
     }
   } catch {
     // ignore
@@ -113,7 +122,7 @@ export function getStoredSiteConfig() {
  * Persists updated configuration.
  */
 export function persistSiteConfig(newConfig) {
-  const merged = { ...DEFAULT_SITE_CONFIG, ...newConfig }
+  const merged = restoreSocialLinkDefaults({ ...DEFAULT_SITE_CONFIG, ...newConfig })
   try {
     localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged))
     sessionStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged))

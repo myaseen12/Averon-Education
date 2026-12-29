@@ -8,6 +8,8 @@ For a fresh project or a manual SQL Editor setup, review and run `supabase/schem
 
 The timestamped files in `supabase/migrations/` are historical migrations. Do not run both the consolidated setup script and the historical migrations as separate fresh-project setup paths.
 
+The consolidated setup fills blank Facebook, YouTube, and WhatsApp Community URLs with the verified defaults while preserving any non-empty custom URLs. For an existing migration-based project, apply `supabase/migrations/20261230000000_restore_social_link_defaults.sql`.
+
 ---
 
 ## 1. Database Schema Overview (Core Tables)
